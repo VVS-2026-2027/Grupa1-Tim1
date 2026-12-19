@@ -264,5 +264,61 @@ namespace BentoLab.Controllers
                 return Content($"Greška prilikom kreiranja narudžbe: {ex.Message} -> {ex.InnerException?.Message}");
             }
         }
+        // TUNING 3: jedan upit umjesto dva (korisnik s emailom je prvi, inače bilo koji)
+        internal async Task<IActionResult> Create3(DateTime datumPreuzimanja, string nacinPreuzimanjaStr)
+        {
+            try
+            {
+                NacinPreuzimanja nacin = nacinPreuzimanjaStr == "DOSTAVA" ? NacinPreuzimanja.DOSTAVA : NacinPreuzimanja.LICNO_PREUZIMANJE;
+
+                while (datumPreuzimanja.DayOfWeek == DayOfWeek.Sunday || datumPreuzimanja.DayOfYear == 1)
+                {
+                    datumPreuzimanja = datumPreuzimanja.AddDays(1);
+                }
+
+                double koeficijentSlozenosti = (datumPreuzimanja - DateTime.Now).TotalDays < 3 ? 1.5 : 1.0;
+
+                string trenutniKorisnikIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                int stvarniKorisnikId = 0;
+
+                if (!string.IsNullOrEmpty(trenutniKorisnikIdStr))
+                {
+                    int.TryParse(trenutniKorisnikIdStr, out stvarniKorisnikId);
+                }
+
+                if (stvarniKorisnikId == 0)
+                {
+                    stvarniKorisnikId = await _context.Users.AsNoTracking()
+                        .OrderByDescending(u => u.Email == "amerdzanic1@etf.unsa.ba")
+                        .Select(u => u.Id)
+                        .FirstOrDefaultAsync();
+
+                    if (stvarniKorisnikId == 0)
+                    {
+                        return Content("Greška: Tabela sa korisnicima (Users) je potpuno prazna u bazi!");
+                    }
+                }
+
+                var novaNarudzba = new Narudzba
+                {
+                    KorisnikID = stvarniKorisnikId,
+                    DatumNarudzbe = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc),
+                    DatumPreuzimanja = DateTime.SpecifyKind(datumPreuzimanja, DateTimeKind.Utc),
+                    NacinPreuzimanja = nacin,
+                    Status = StatusNarudzbe.KREIRANA,
+                    UkupnaCijena = 0,
+                    KoeficijentSlozenosti = koeficijentSlozenosti
+                };
+
+                _context.Narudzbe.Add(novaNarudzba);
+                await _context.SaveChangesAsync();
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                return Content($"Greška prilikom kreiranja narudžbe: {ex.Message} -> {ex.InnerException?.Message}");
+            }
+        }
     }
 }

@@ -82,7 +82,7 @@ namespace UnitTestiranje
 			using var ctx = NovaBaza();
 			var c = NapraviKontroler(ctx, "7");
 
-			var rezultat = await c.Create2(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
+			var rezultat = await c.Create(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
 
 			var redirect = rezultat as RedirectToActionResult;
 			Assert.IsNotNull(redirect);
@@ -105,7 +105,7 @@ namespace UnitTestiranje
 			using var ctx = NovaBaza();
 			var c = NapraviKontroler(ctx, "7");
 
-			await c.Create2(new DateTime(2035, 1, 10, 10, 0, 0), "DOSTAVA");
+			await c.Create(new DateTime(2035, 1, 10, 10, 0, 0), "DOSTAVA");
 
 			Assert.AreEqual(NacinPreuzimanja.DOSTAVA, ctx.Narudzbe.Single().NacinPreuzimanja);
 		}
@@ -118,7 +118,7 @@ namespace UnitTestiranje
 			using var ctx = NovaBaza();
 			var c = NapraviKontroler(ctx, "7");
 
-			await c.Create2(new DateTime(2035, 1, 7, 10, 0, 0), "LICNO_PREUZIMANJE");
+			await c.Create(new DateTime(2035, 1, 7, 10, 0, 0), "LICNO_PREUZIMANJE");
 
 			Assert.AreEqual(new DateTime(2035, 1, 8), ctx.Narudzbe.Single().DatumPreuzimanja.Date);
 		}
@@ -131,7 +131,7 @@ namespace UnitTestiranje
 			using var ctx = NovaBaza();
 			var c = NapraviKontroler(ctx, "7");
 
-			await c.Create2(new DateTime(2035, 1, 1, 10, 0, 0), "LICNO_PREUZIMANJE");
+			await c.Create(new DateTime(2035, 1, 1, 10, 0, 0), "LICNO_PREUZIMANJE");
 
 			Assert.AreEqual(new DateTime(2035, 1, 2), ctx.Narudzbe.Single().DatumPreuzimanja.Date);
 		}
@@ -144,7 +144,7 @@ namespace UnitTestiranje
 			using var ctx = NovaBaza();
 			var c = NapraviKontroler(ctx, "7");
 
-			await c.Create2(new DateTime(2033, 1, 1, 10, 0, 0), "LICNO_PREUZIMANJE");
+			await c.Create(new DateTime(2033, 1, 1, 10, 0, 0), "LICNO_PREUZIMANJE");
 
 			Assert.AreEqual(new DateTime(2033, 1, 3), ctx.Narudzbe.Single().DatumPreuzimanja.Date);
 		}
@@ -157,7 +157,7 @@ namespace UnitTestiranje
 			using var ctx = NovaBaza();
 			var c = NapraviKontroler(ctx, "7");
 
-			await c.Create2(DateTime.Now, "LICNO_PREUZIMANJE");
+			await c.Create(DateTime.Now, "LICNO_PREUZIMANJE");
 
 			Assert.AreEqual(1.5, ctx.Narudzbe.Single().KoeficijentSlozenosti);
 		}
@@ -172,7 +172,7 @@ namespace UnitTestiranje
 			DodajKorisnikaSaEmailomIzKoda(ctx);
 			var c = NapraviKontroler(ctx);
 
-			await c.Create2(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
+			await c.Create(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
 
 			Assert.AreEqual(11, ctx.Narudzbe.Single().KorisnikID);
 		}
@@ -187,7 +187,7 @@ namespace UnitTestiranje
 			DodajKorisnikaSaEmailomIzKoda(ctx);
 			var c = NapraviKontroler(ctx, "abc");
 
-			await c.Create2(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
+			await c.Create(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
 
 			Assert.AreEqual(11, ctx.Narudzbe.Single().KorisnikID);
 		}
@@ -201,7 +201,7 @@ namespace UnitTestiranje
 			DodajKorisnikaSaDrugimEmailom(ctx);
 			var c = NapraviKontroler(ctx);
 
-			await c.Create2(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
+			await c.Create(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
 
 			Assert.AreEqual(5, ctx.Narudzbe.Single().KorisnikID);
 		}
@@ -214,7 +214,7 @@ namespace UnitTestiranje
 			using var ctx = NovaBaza();
 			var c = NapraviKontroler(ctx);
 
-			var rezultat = await c.Create2(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
+			var rezultat = await c.Create(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
 
 			var content = rezultat as ContentResult;
 			Assert.IsNotNull(content);
@@ -230,7 +230,7 @@ namespace UnitTestiranje
 			using var ctx = new PukniDbContext(NoveOpcije(), new Exception("pao upis"));
 			var c = NapraviKontroler(ctx, "7");
 
-			var rezultat = await c.Create2(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
+			var rezultat = await c.Create(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
 
 			var content = rezultat as ContentResult;
 			Assert.IsNotNull(content);
@@ -245,7 +245,7 @@ namespace UnitTestiranje
 			using var ctx = new PukniDbContext(NoveOpcije(), new Exception("pao upis", new Exception("unutrasnja greska")));
 			var c = NapraviKontroler(ctx, "7");
 
-			var rezultat = await c.Create2(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
+			var rezultat = await c.Create(new DateTime(2035, 1, 10, 10, 0, 0), "LICNO_PREUZIMANJE");
 
 			var content = rezultat as ContentResult;
 			Assert.IsNotNull(content);
