@@ -54,31 +54,39 @@ Proširenje nije bilo potrebno jer je V(G) = 9 ≥ 7
 
 ## 2. White-box testiranje
 
- **Git commit hash sa implementiranim testovima:** `[unijeti hash]`
+ **Git commit hash sa implementiranim testovima:** `c15cb9b `
 
 ### 2.1. Primijenjene tehnike i pokrivenost (Code Coverage)
 
 | Tehnika testiranja | Primjenjiva? (Da/Ne) | Obrazloženje (ako nije primjenjiva) |Naziv unit test metoda u kodu |
 | :--- | :---: | :--- | :---: |
-| **Statement coverage** | `[Da/Ne]` | `[npr. /]` |  
-| **Branch (Decision) coverage** | `[Da/Ne]` | `[npr. /]` |  |
-| **Condition coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **MCDC coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **Loop coverage** | `[Da/Ne]` | `[npr. Nema petlji]` | |
-| **Data flow coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **Path coverage** | `[Da/Ne]` | `[npr. Beskonačan broj puteva zbog petlje]` |  |
+| **Statement coverage** | Da | / | ClaimPostoji_DvijeStavke_KreiraNarudzbuISvaPolja, BezClaima_KoristiPrvogKorisnikaIzBaze, NenumerickiClaim_KoristiFallback, NaziviNull_NemaNarudzbe, CijeneNull_NemaNarudzbe, PrazanNiz_NemaNarudzbe |
+| **Branch (Decision) coverage** | Da | / | isti testovi + BezClaima_BezKorisnika_KorisnikIdJeNula |
+| **Condition coverage** | Da | Složeni uslov `nazivi == null \|\| cijene == null \|\| nazivi.Length == 0` | NaziviNull_NemaNarudzbe, CijeneNull_NemaNarudzbe, PrazanNiz_NemaNarudzbe, ClaimPostoji_DvijeStavke_KreiraNarudzbuISvaPolja |
+| **MCDC coverage** | Da | Isti složeni uslov: 4 testa (FFF, TFF, FTF, FFT), svaki uslov nezavisno mijenja ishod | NaziviNull_NemaNarudzbe, CijeneNull_NemaNarudzbe, PrazanNiz_NemaNarudzbe, ClaimPostoji_DvijeStavke_KreiraNarudzbuISvaPolja |
+| **Loop coverage** | Da | foreach: 0, 1 i 2 iteracije; for: 1 i 2 iteracije; for sa 0 iteracija je neizvodljiv jer se prazna lista prekida u čvoru 4 | CijenePrazne_NaziviNisu_BacaIndexOutOfRange, JednaStavka_BezPopusta, ClaimPostoji_DvijeStavke_KreiraNarudzbuISvaPolja |
+| **Data flow coverage** | Da | Varijable `korisnikId` i `medjuzbir` (definicija-upotreba) | ClaimPostoji_DvijeStavke_KreiraNarudzbuISvaPolja, BezClaima_KoristiPrvogKorisnikaIzBaze, NenumerickiClaim_KoristiFallback, VelikiIznos_PrimijeniVelikiPopust |
+| **Path coverage** | Ne (potpuno) | Beskonačan broj puteva zbog petlji; testiran je skup osnovnih (basis) putanja P1-P8 | svi testovi iz tabele 2.2 |
 
 ### 2.2. Dizajnirani testni slučajevi (Pregled)
 
 | ID testa | Naziv unit test metode u kodu | Ulazni parametri | Očekivani izlaz / ponašanje | Koju granu / putanju pokriva (čvorovi sa CFG-a) |
 | :--- | :--- | :--- | :--- | :--- |
-| **TC-01** | `NazivTesta_1` | `[ulaz]` | `[izlaz]` | `[npr. 1 -> 2 -> 4 -> 8]` |
-| **TC-02** | `NazivTesta_2` | `[ulaz]` | `[izlaz]` | `[npr. 1 -> 2 -> 3 -> 5 -> 8]` |
-| **TC-03** | `[...]` | `[...]` | `[...]` | `[...]` |
+| **TC-01** | `NaziviNull_NemaNarudzbe` | nazivi = null, cijene = ["10.00"] | nema narudžbe | 1 -> 2 -> 19 |
+| **TC-02** | `CijeneNull_NemaNarudzbe` | nazivi = ["Torta"], cijene = null | nema narudžbe | 1 -> 2 -> 3 -> 19 |
+| **TC-03** | `PrazanNiz_NemaNarudzbe` | prazni nizovi | nema narudžbe | 1 -> 2 -> 3 -> 4 -> 19 |
+| **TC-04** | `ClaimPostoji_DvijeStavke_KreiraNarudzbuISvaPolja` | ["A","B"], ["20.00","30.00"], claim "7", dostava 5 | KorisnikID = 7, ukupno 52.50, status KREIRANA, 2 torte, 2 stavke, TempData očišćen | 1-2-3-4-5-6-7-8-12-13-14-13-15-16-17-16-18-19 |
+| **TC-05** | `JednaStavka_BezPopusta` | ["A"], ["10.00"], claim "7" | ukupno 10.00, 1 stavka | P4 (1 iteracija petlji) |
+| **TC-06** | `BezClaima_KoristiPrvogKorisnikaIzBaze` | bez claim-a, korisnik Id 42 u bazi | KorisnikID = 42 | 1-2-3-4-5-6-8-9-10-11-12-13-14-13-15-16-17-16-18-19 |
+| **TC-07** | `BezClaima_BezKorisnika_KorisnikIdJeNula` | bez claim-a, prazna tabela Users | KorisnikID = 0 | 1-2-3-4-5-6-8-9-10-12-13-14-13-15-16-17-16-18-19 |
+| **TC-08** | `NenumerickiClaim_KoristiFallback` | claim "abc", korisnik Id 42 | KorisnikID = 42 | 1-2-3-4-5-6-7-8-9-10-11-12-13-14-13-15-16-17-16-18-19 |
+| **TC-09** | `VelikiIznos_PrimijeniVelikiPopust` | ["60.00","60.00"], claim "7" | ukupno 108.00 (popust 12) | P4 |
+| **TC-10** | `CijenePrazne_NaziviNisu_BacaIndexOutOfRange` | ["A"], [] , claim "7" | IndexOutOfRangeException | 1-2-3-4-5-6-7-8-12-13-15-16-17 |
 
 ### 2.3. Dokaz izvršavanja i pokrivenosti
  **Screenshot Test Runner-a i Code Coverage alata:**
-  `(slika)`
+  ![Testovi](dodatak_izvjestaja/Amra_Merdzanic/testovi_drugi.png)
+![Coverage](dodatak_izvjestaja/Amra_Merdzanic/coverage_drugi.png)
 
 ---
 

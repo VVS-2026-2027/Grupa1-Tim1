@@ -190,7 +190,7 @@ namespace UnitTestiranje
             var c = NapraviKontroler(ctx, new[] { "A" }, new string[0], "7");
 
             Assert.ThrowsExactly<IndexOutOfRangeException>(() =>
-                c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0));
+                c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, ));
         }
     }
 }
