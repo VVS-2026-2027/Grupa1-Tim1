@@ -406,6 +406,94 @@ namespace BentoLab.Controllers
             TempData.Remove("EmailKupca");
             TempData.Remove("NacinPreuzimanja");
         }
+        internal void KreirajNarudzbuIzKorpe3(DateTime datumPreuzimanja, NacinPreuzimanja nacinPreuzimanja, double cijenaDostave)
+        {
+            string[] nazivi = TempData["NazivKreiraneTorte"] as string[];
+            string[] cijene = TempData["CijenaKreiraneTorte"] as string[];
+
+            if (nazivi == null || cijene == null || nazivi.Length == 0)
+                return;
+
+            int korisnikId = 0;
+            string korisnikIdString = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!string.IsNullOrEmpty(korisnikIdString))
+            {
+                int.TryParse(korisnikIdString, out korisnikId);
+            }
+
+            if (korisnikId == 0)
+            {
+                // TUNING 3: dohvata se samo Id (projekcija), a ne cijeli entitet; ako nema korisnika, rezultat je 0
+                korisnikId = _context.Users.Select(u => u.Id).FirstOrDefault();
+            }
+
+            double[] vrijednostiCijena = new double[cijene.Length];
+            double medjuzbir = 0;
+
+            for (int i = 0; i < cijene.Length; i++)
+            {
+                vrijednostiCijena[i] = double.Parse(cijene[i], CultureInfo.InvariantCulture);
+                medjuzbir += vrijednostiCijena[i];
+            }
+
+            double popust = Narudzba.IzracunajPopust(medjuzbir);
+            double ukupno = medjuzbir + cijenaDostave;
+
+            var narudzba = new Narudzba
+            {
+                KorisnikID = korisnikId,
+                UkupnaCijena = ukupno,
+                KoeficijentSlozenosti = 1.25,
+                Status = StatusNarudzbe.KREIRANA,
+                DatumNarudzbe = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc),
+                DatumPreuzimanja = DateTime.SpecifyKind(datumPreuzimanja, DateTimeKind.Utc),
+                NacinPreuzimanja = nacinPreuzimanja
+            };
+
+            narudzba.PrimijeniPopust(popust);
+
+            _context.Narudzbe.Add(narudzba);
+            _context.SaveChanges();
+
+            var torte = new List<Torta>(nazivi.Length);
+
+            for (int i = 0; i < nazivi.Length; i++)
+            {
+                torte.Add(new Torta
+                {
+                    Naziv = nazivi[i],
+                    Cijena = vrijednostiCijena[i],
+                    KolicinaNaStanju = 1,
+                    Dostupna = true
+                });
+            }
+
+            _context.Torta.AddRange(torte);
+            _context.SaveChanges();
+
+            var stavke = new List<StavkaNarudzbe>(torte.Count);
+
+            for (int i = 0; i < torte.Count; i++)
+            {
+                stavke.Add(new StavkaNarudzbe
+                {
+                    Kolicina = 1,
+                    CijenaStavke = torte[i].Cijena,
+                    NarudzbaID = narudzba.NarudzbaID,
+                    TortaID = torte[i].TortaID
+                });
+            }
+
+            _context.StavkeNarudzbe.AddRange(stavke);
+            _context.SaveChanges();
+
+            TempData.Remove("NazivKreiraneTorte");
+            TempData.Remove("CijenaKreiraneTorte");
+            TempData.Remove("DatumPreuzimanja");
+            TempData.Remove("EmailKupca");
+            TempData.Remove("NacinPreuzimanja");
+        }
 
         public static List<dynamic> PreuzmiIocistiKorpu(ITempDataDictionary tempData)
         {
