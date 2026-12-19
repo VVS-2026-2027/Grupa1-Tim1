@@ -58,7 +58,7 @@ namespace UnitTestiranje
             using var ctx = NovaBaza();
             var c = NapraviKontroler(ctx, null, new[] { "10.00" });
 
-            c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
+            c.KreirajNarudzbuIzKorpe4(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
 
             Assert.AreEqual(0, ctx.Narudzbe.Count());
         }
@@ -71,7 +71,7 @@ namespace UnitTestiranje
             using var ctx = NovaBaza();
             var c = NapraviKontroler(ctx, new[] { "Torta" }, null);
 
-            c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
+            c.KreirajNarudzbuIzKorpe4(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
 
             Assert.AreEqual(0, ctx.Narudzbe.Count());
         }
@@ -84,7 +84,7 @@ namespace UnitTestiranje
             using var ctx = NovaBaza();
             var c = NapraviKontroler(ctx, new string[0], new string[0]);
 
-            c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
+            c.KreirajNarudzbuIzKorpe4(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
 
             Assert.AreEqual(0, ctx.Narudzbe.Count());
         }
@@ -97,7 +97,7 @@ namespace UnitTestiranje
             using var ctx = NovaBaza();
             var c = NapraviKontroler(ctx, new[] { "A", "B" }, new[] { "20.00", "30.00" }, "7");
 
-            c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.DOSTAVA, 5);
+            c.KreirajNarudzbuIzKorpe4(DateTime.Today, NacinPreuzimanja.DOSTAVA, 5);
 
             var n = ctx.Narudzbe.Single();
             Assert.AreEqual(7, n.KorisnikID);
@@ -119,7 +119,7 @@ namespace UnitTestiranje
             using var ctx = NovaBaza();
             var c = NapraviKontroler(ctx, new[] { "A" }, new[] { "10.00" }, "7");
 
-            c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
+            c.KreirajNarudzbuIzKorpe4(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
 
             Assert.AreEqual(10.00, ctx.Narudzbe.Single().UkupnaCijena, 0.001);
             Assert.AreEqual(1, ctx.StavkeNarudzbe.Count());
@@ -135,7 +135,7 @@ namespace UnitTestiranje
             ctx.SaveChanges();
             var c = NapraviKontroler(ctx, new[] { "A" }, new[] { "10.00" });
 
-            c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
+            c.KreirajNarudzbuIzKorpe4(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
 
             Assert.AreEqual(42, ctx.Narudzbe.Single().KorisnikID);
         }
@@ -148,7 +148,7 @@ namespace UnitTestiranje
             using var ctx = NovaBaza();
             var c = NapraviKontroler(ctx, new[] { "A" }, new[] { "10.00" });
 
-            c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
+            c.KreirajNarudzbuIzKorpe4(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
 
             Assert.AreEqual(0, ctx.Narudzbe.Single().KorisnikID);
         }
@@ -163,7 +163,7 @@ namespace UnitTestiranje
             ctx.SaveChanges();
             var c = NapraviKontroler(ctx, new[] { "A" }, new[] { "10.00" }, "abc");
 
-            c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
+            c.KreirajNarudzbuIzKorpe4(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
 
             Assert.AreEqual(42, ctx.Narudzbe.Single().KorisnikID);
         }
@@ -176,7 +176,7 @@ namespace UnitTestiranje
             using var ctx = NovaBaza();
             var c = NapraviKontroler(ctx, new[] { "A", "B" }, new[] { "60.00", "60.00" }, "7");
 
-            c.KreirajNarudzbuIzKorpe(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
+            c.KreirajNarudzbuIzKorpe4(DateTime.Today, NacinPreuzimanja.LICNO_PREUZIMANJE, 0);
 
             Assert.AreEqual(108.00, ctx.Narudzbe.Single().UkupnaCijena, 0.001);
         }
