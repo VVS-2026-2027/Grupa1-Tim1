@@ -101,21 +101,30 @@ Metoda `NarudzbasController.Create` (POST) prije proširenja imala je V(G) = 7, 
 
 ## 3. Code Tuning (Optimizacija performansi)
 
- **Alat korišten za mjerenje:** `[npr. BenchmarkDotNet / Stopwatch (navesti broj iteracija)]`
+ **Alat korišten za mjerenje:** `BenchmarkDotNet s MemoryDiagnoser-om (broj iteracija i pokretanja određuje alat automatski), Release konfiguracija, InMemory baza, scenarij bez prijavljenog korisnika i bez korisnika s traženim emailom (izvršavaju se oba upita), mjereno za 100 i 5000 korisnika. Priprema konteksta i kontrolera je ista u svim verzijama i ulazi u mjerenje.
+`
 
 
 ### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
 
+Vrijeme i memorija su navedeni za 5000 korisnika (u zagradi za 100 korisnika).
+
 | Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$ / $ms$) | Alocirana memorija (B / KB) | McCabe ($V(G)$) | Indeks održavanja (MI) |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| **0. Baseline (prije tuninga)** | `[hash]` | Početno stanje metode | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **1. [Naziv tehnike 1]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **2. [Naziv tehnike 2]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **3. [Naziv tehnike 3]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
+| **0. Baseline (prije tuninga)** | `1021fa3` | Početno stanje metode | 2,550.8 µs (254.7 µs) | 2462.73 KB (88.97 KB) | 10 | 47 |
+| **1. AsNoTracking** | `ea4c3bc` | Upiti za korisnike se izvršavaju s `AsNoTracking()`, pa se entiteti ne prate. | 2,721.5 µs (198.9 µs) | 2461.79 KB (88.07 KB) | 10 | 48 |
+| **2. Projekcija na Id** | `6ee0901` | Umjesto cijelog korisnika dohvata se samo `Id` (`Select(u => u.Id)`). | 2,997.2 µs (215.9 µs) | 2466.92 KB (93.14 KB) | 10 | 47 |
+| **3. Jedan upit umjesto dva** | `a427246` | Jedan upit s `OrderByDescending(email == ...)` zamjenjuje dva uzastopna upita. | 1,579.8 µs (165.0 µs) | 1249.04 KB (62.15 KB) | 9 | 50 |
 
 ### 3.2. Diskusija (Performanse vs. Kvalitet koda)
- **Git commit hash sa implementiranim promjenama:** `[unijeti hash]`
- **Kratka analiza (maksimalno 4 rečenice):** `[Prokomentarisati utjecaj tuninga na brzinu/memoriju i objasniti zašto je došlo do promjene McCabe metrike i Indeksa održavanja.]`
+ **Git commit hash sa implementiranim promjenama:** `ae2c572`
+ **Kratka analiza (maksimalno 4 rečenice):** `Tuning 1 (AsNoTracking) i tuning 2 (projekcija na Id) nisu dali mjerljivo poboljšanje,
+ jer su razlike unutar greške mjerenja (pri 5000 korisnika su čak nešto sporije, uz veliko standardno odstupanje), a upit vraća samo
+ jednog korisnika pa je ušteda na praćenju i kolonama zanemariva. Tuning 3 (jedan upit umjesto dva) je jedini s jasnim efektom:
+ pri 5000 korisnika je oko 38% brži (1,579.8 µs) i troši skoro upola manje memorije (1249.04 KB naspram 2462.73 KB),
+ a pri 100 korisnika oko 35% brži i 30% manje memorije. Tuning 3 je ujedno smanjio V(G) sa 10 na 9 (nestaje jedna grana) i 
+ povećao MI sa 47 na 50, dok tuning 1 i 2 ne mijenjaju V(G) jer mijenjaju samo način upita. Mjerenje je rađeno na InMemory bazi, 
+ a u pravoj bazi `OrderByDescending` sortira tabelu, pa jedan upit ne mora biti brži od dva upita po indeksu.`
 
 ---
 
