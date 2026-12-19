@@ -92,21 +92,27 @@ Proširenje nije bilo potrebno jer je V(G) = 9 ≥ 7
 
 ## 3. Code Tuning (Optimizacija performansi)
 
- **Alat korišten za mjerenje:** `[npr. BenchmarkDotNet / Stopwatch (navesti broj iteracija)]`
+ **Alat korišten za mjerenje:** `BenchmarkDotNet s MemoryDiagnoser-om (broj iteracija i pokretanja određuje alat automatski),
+ Release konfiguracija, InMemory baza, 50 stavki u korpi. Priprema baze i kontrolera je ista u svim verzijama i ulazi u mjerenje.`
 
 
 ### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
 
 | Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$ / $ms$) | Alocirana memorija (B / KB) | McCabe ($V(G)$) | Indeks održavanja (MI) |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| **0. Baseline (prije tuninga)** | `[hash]` | Početno stanje metode | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **1. [Naziv tehnike 1]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **2. [Naziv tehnike 2]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **3. [Naziv tehnike 3]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
+| **0. Baseline (prije tuninga)** | `472dea3` | Početno stanje metode | 4,458.7 µs | 1765.13 KB | 9 | 44 |
+| **1. Jednokratno parsiranje cijena** | `4ba9ddc ` | Svaka cijena se parsira jednom u niz `vrijednostiCijena` i koristi u obje petlje. | 4,386.0 µs | 1765.55 KB | 9 | 43 |
+| **2. Grupisani upis u bazu** | `3e6942d ` | Torte i stavke se dodaju preko `AddRange` uz jedan `SaveChanges` za svaku grupu, liste unaprijed dimenzionirane. | 1,092.4 µs | 397.18 KB | 10 | 42 |
+| **3. Projekcija pri dohvatu korisnika** | `d3c23e9 ` | `Users.Select(u => u.Id).FirstOrDefault()` umjesto dohvata cijelog korisnika. | 1,117.9 µs | 399.4 KB | 9 | 42 |
+
 
 ### 3.2. Diskusija (Performanse vs. Kvalitet koda)
- **Git commit hash sa implementiranim promjenama:** `[unijeti hash]`
- **Kratka analiza (maksimalno 4 rečenice):** `[Prokomentarisati utjecaj tuninga na brzinu/memoriju i objasniti zašto je došlo do promjene McCabe metrike i Indeksa održavanja.]`
+ **Git commit hash sa implementiranim promjenama:** `211214a `
+ **Kratka analiza (maksimalno 4 rečenice):** `Tuning 1 nije imao mjerljiv učinak (razlika od oko 2% je unutar greške mjerenja, 
+ a memorija je ista), jer je parsiranje cijena jeftino u odnosu na rad s bazom. Tuning 2 je najvažniji: broj poziva `SaveChanges` 
+ pada s n + 2 na 3, pa se vrijeme smanjuje oko 4 puta (4,458.7 µs na 1,092.4 µs), a alocirana memorija s 1765 KB na 397 KB. 
+ Tuning 3 nije donio dodatno ubrzanje (razlika prema tuningu 2 je u granicama greške), ali je smanjio V(G) sa 10 na 9 jer je nestala grana
+ `prviKorisnik != null`. Indeks održavanja je kroz sve faze pao s 44 na 42, jer je metoda dobijala više linija koda (83 na 88) i više međuvarijabli.`
 
 ---
 

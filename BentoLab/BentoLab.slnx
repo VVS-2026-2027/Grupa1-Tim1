@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="../BentoLab.Benchmarks/BentoLab.Benchmarks.csproj" Id="93f6eeaa-22bb-4517-a793-d132e57e2956" />
   <Project Path="../UnitTestiranje/UnitTestiranje.csproj" />
   <Project Path="BentoLab.csproj" />
 </Solution>
