@@ -6,7 +6,7 @@ namespace BentoLab.Benchmarks
     {
         public static void Main(string[] args)
         {
-            BenchmarkRunner.Run<KreirajNarudzbuBenchmark>();
+            BenchmarkRunner.Run<NarudzbasCreateBenchmark>();
         }
     }
 }
