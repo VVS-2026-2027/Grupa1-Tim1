@@ -62,6 +62,17 @@ namespace BentoLab.Controllers
                 // Usklađivanje sa Enumom iz baze podataka: LICNO_PREUZIMANJE ili DOSTAVA
                 NacinPreuzimanja nacin = nacinPreuzimanjaStr == "DOSTAVA" ? NacinPreuzimanja.DOSTAVA : NacinPreuzimanja.LICNO_PREUZIMANJE;
 
+                // PROŠIRENJE 1 (petlja): pekara ne radi nedjeljom i 1. januara,
+                // pa se datum preuzimanja pomjera na sljedeći radni dan
+                while (datumPreuzimanja.DayOfWeek == DayOfWeek.Sunday || datumPreuzimanja.DayOfYear == 1)
+                {
+                    datumPreuzimanja = datumPreuzimanja.AddDays(1);
+                }
+
+                // PROŠIRENJE 2 (preračunavanje): hitne narudžbe (preuzimanje za manje od 3 dana)
+                // imaju veći koeficijent složenosti
+                double koeficijentSlozenosti = (datumPreuzimanja - DateTime.Now).TotalDays < 3 ? 1.5 : 1.0;
+
                 // Pokušavamo dohvatiti ID trenutno logovanog korisnika iz sesije (Identity)
                 string trenutniKorisnikIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
                 int stvarniKorisnikId = 0;
@@ -103,7 +114,7 @@ namespace BentoLab.Controllers
                     NacinPreuzimanja = nacin,
                     Status = StatusNarudzbe.KREIRANA,
                     UkupnaCijena = 0,
-                    KoeficijentSlozenosti = 1.0
+                    KoeficijentSlozenosti = koeficijentSlozenosti
                 };
 
                 // Dodavanje i spašavanje u PostgreSQL bazu podataka
