@@ -31,8 +31,7 @@
   </ItemGroup>
 
 	<ItemGroup>
-		<InternalsVisibleTo Include="BentoLab.Tests" />
-		<InternalsVisibleTo Include="BentoLab.Benchmarks" />
+		<InternalsVisibleTo Include="UnitTestiranje" />
 	</ItemGroup>
 	
 </Project>

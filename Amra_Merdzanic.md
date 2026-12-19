@@ -16,26 +16,39 @@ Proširenje nije bilo potrebno jer je V(G) = 9 ≥ 7
 
 ## 1. McCabe metrika i kontrolni graf 
 
-**Početni Git commit hash (baseline):** `[unijeti hash, npr. a1b2c3d]`
+**Početni Git commit hash (baseline):** `472dea3 `
 
 ### 1.1. Poređenje ručnog proračuna i IDE alata
 
 | Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
 | :--- | :---: | :---: | :--- |
-| **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[npr. Identično / Razlika zbog...]` |
-| **Broj linija koda (LOC)** | - | `[broj]` | - |
-| **Indeks održavanja (MI)** | - | `[broj]` | - |
-| **Dubina nasljeđivanja / Coupling** | - | `[broj]` | - |
+| **Ciklomatska kompleksnost ($V(G)$)** | `9` | `9` | `Identično: 8 prostih uslova + 1; složeni uslov s `\|\|` se broji kao 3 uslova.` |
+| **Broj linija koda (LOC)** | - | `83 (izvršnih: 32)` | - |
+| **Indeks održavanja (MI)** | - | `44` | - |
+| **Dubina nasljeđivanja / Coupling** | - | `Coupling: 20; dubina nasljeđivanja (klasa KorpasController): 3` | - |
 
 ### 1.2. Kontrolni graf i IDE Code Metrics
 * **Rukom nacrtan kontrolni graf (CFG):** 
-  *(slika)*
+  ![Kontrolni graf](dodatak_izvjestaju/Amra_Merdzanic/kontrolni_graf.jpg)
 * **Screenshot IDE Code Metrics alata:**
-  *(slika)*
-* **Raspisane putanje u kontrolom grafu:** *(Iz nacrtanog kontrolnog grafa raspisati sve moguće putanje izvršenja koda na osnovu kojih će u nastavku biti kreirani testni slučajevi)*
+  ![Code Metrics](dodatak_izvjestaju/Amra_Merdzanic/code_metrics.png)
+* **Raspisane putanje u kontrolom grafu:** 
+* Čvorovi: 1 čitanje TempData; 2 `nazivi == null`; 3 `cijene == null`; 4 `nazivi.Length == 0`; 5 inicijalizacija `korisnikId` i čitanje claim-a; 6 claim nije prazan; 7 `int.TryParse`; 8 `korisnikId == 0`; 9 dohvat prvog korisnika; 10 `prviKorisnik != null`; 11 `korisnikId = prviKorisnik.Id`; 12 `medjuzbir = 0`; 13 `foreach`; 14 sabiranje cijene; 15 kreiranje i snimanje narudžbe; 16 `for`; 17 kreiranje torte i stavke; 18 `SaveChanges` i čišćenje TempData; 19 izlaz.
+  * P1: 1-2-19
+  * P2: 1-2-3-19
+  * P3: 1-2-3-4-19
+  * P4: 1-2-3-4-5-6-7-8-12-13-14-13-15-16-17-16-18-19
+  * P5: 1-2-3-4-5-6-8-9-10-11-12-13-14-13-15-16-17-16-18-19
+  * P6: 1-2-3-4-5-6-8-9-10-12-13-14-13-15-16-17-16-18-19
+  * P7: 1-2-3-4-5-6-7-8-9-10-11-12-13-14-13-15-16-17-16-18-19
+  * P8: 1-2-3-4-5-6-7-8-12-13-15-16-17 (`foreach` 0 puta, pa `IndexOutOfRangeException` u `for` petlji)
+  * Deveta nezavisna putanja (`for` 0 puta, čvorovi …15-16-18) je neizvodljiva jer `nazivi.Length == 0` završava već u čvoru 4. Zato je V(G) = 9, a izvodljivih nezavisnih putanja je 8.
 
 ### 1.3. Diskusija kvaliteta koda
- **Kratka analiza (maksimalno 3 rečenice):** `[Ovdje objasniti šta dobijene vrijednosti govore o održivosti i testabilnosti metode.]`
+ **Kratka analiza (maksimalno 3 rečenice):** `V(G) = 9 je blizu praga od 10 iznad kojeg se metoda smatra rizičnom,
+ a MI = 44 je nizak za metodu od 83 linija. Metoda miješa više odgovornosti (određivanje korisnika, računanje cijene,
+ upis u bazu) i zavisi od TempData, User i DbContext (coupling 20), pa je testiranje teško i traži pripremu okruženja.
+ Osam izvodljivih putanja znači da je potrebno najmanje osam testova.`
 
 ---
 
