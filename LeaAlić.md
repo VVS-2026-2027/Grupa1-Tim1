@@ -130,26 +130,32 @@ Vrijeme i memorija su navedeni za 5000 korisnika (u zagradi za 100 korisnika).
 
 ## 4. Refaktoring
 
- **Finalni Git commit hash (nakon refaktoringa):** `[unijeti hash]`
+ **Finalni Git commit hash (nakon refaktoringa):** `bfda9a8`
 
 ### 4.1. Pregled refaktoring koraka po checklisti
 
 | Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
 | :---: | :--- | :--- | :--- |
-| **1.** | `[npr. Extract Method]` | `[npr. Stavka 4 - Preduga metoda]` | `[Izdvojen blok za validaciju u zasebnu metodu]` |
-| **2.** | `[npr. Replace Magic Number]` | `[npr. Stavka 12 - Magični brojevi]` | `[Uvedene konstante za koeficijente]` |
-| **3.** | `[...]` | `[...]` | `[...]` |
+| **1.** | Extract a routine | Routine Level Refactorings: *Extract a routine* (smell: *A routine is too long*) | Iz duge metode izdvojeno pet metoda: `OdrediNacinPreuzimanja`, `PomjeriNaRadniDan`, `IzracunajKoeficijentSlozenosti`, `OdrediKorisnikIdAsync`, `SnimiNarudzbuAsync`. |
+| **2.** | Move a complex boolean expression into a well-named boolean function | Statement Level Refactorings | Uslov petlje `DayOfWeek == Sunday \|\| DayOfYear == 1` izdvojen u `JeNeradniDan(datum)`. |
+| **3.** | Replace a magic number with a named constant | Data Level Refactorings | Literali `"DOSTAVA"`, email, `3`, `1.5`, `1.0` i tekst greške zamijenjeni konstantama (`NacinDostava`, `EmailPodrazumijevanogKorisnika`, `HitnaNarudzbaDana`, `KoeficijentHitneNarudzbe`, `KoeficijentObicneNarudzbe`, `PorukaPraznaTabelaKorisnika`). |
+| **4.** | Rename a variable with a clearer or more informative name | Data Level Refactorings | `trenutniKorisnikIdStr` preimenovano u `claimId`, `stvarniKorisnikId` u `korisnikId`. |
+| **5.** | Return as soon as you know the answer instead of assigning a return value within nested if-then-else statements | Statement Level Refactorings | Provjera prazne tabele korisnika (`korisnikId == 0`) više nije ugniježđena unutar bloka za dohvat korisnika, nego je rani `return Content(...)` na vrhu glavne metode. |
 
 ### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
 | Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
 | :--- | :---: | :---: | :---: |
-| **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[npr. -4]` |
-| **Broj linija koda (LOC)** | `[broj]` | `[broj]` | `[npr. -12]` |
-| **Indeks održavanja (MI)** | `[broj]` | `[broj]` | `[npr. +15]` |
+| **Ciklomatska kompleksnost ($V(G)$)** | `9` | `3` | `-6` |
+| **Broj linija koda (LOC)** | `56` | `22` | `-34` |
+| **Indeks održavanja (MI)** | `50` | `62` | `+12` |
 
  **Screenshot finalnog stanja Code Metrics alata:**
-  `(slika)`
+  ![Metrike refaktoring](dodatak_izvjestaju/Lea_Alić/metrike_refaktoring.PNG)
+
 
 ### 4.3. Zaključak o refaktoringu
- **Kratka analiza (maksimalno 3 rečenice):** `[Kako je refaktoring utjecao na čitljivost i metrike?]`
+ **Kratka analiza (maksimalno 3 rečenice):** `Glavna metoda `Create4` je sada kratak slijed poziva s V(G) = 3 i MI = 62 (ranije 9 i 50),
+ pa se čita kao opis toka kreiranja narudžbe. Kompleksnost je raspoređena na šest pomoćnih metoda, od kojih nijedna nema V(G) veći od 3, 
+ tako da se svaka može testirati i mijenjati zasebno, a imenovane konstante i metoda `JeNeradniDan` jasno izražavaju poslovna pravila.
+ Ukupan broj linija je porastao (`Create4` 22 + pomoćne metode 58 = 80, naspram 56 prije), što je cijena jasnijeg razdvajanja odgovornosti.`
