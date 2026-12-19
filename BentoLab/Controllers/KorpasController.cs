@@ -147,7 +147,7 @@ namespace BentoLab.Controllers
             return View();
         }
 
-        private void KreirajNarudzbuIzKorpe(DateTime datumPreuzimanja, NacinPreuzimanja nacinPreuzimanja, double cijenaDostave)
+        internal void KreirajNarudzbuIzKorpe(DateTime datumPreuzimanja, NacinPreuzimanja nacinPreuzimanja, double cijenaDostave)
         {
             string[] nazivi = TempData["NazivKreiraneTorte"] as string[];
             string[] cijene = TempData["CijenaKreiraneTorte"] as string[];
