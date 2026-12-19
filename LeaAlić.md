@@ -61,31 +61,41 @@ Metoda `NarudzbasController.Create` (POST) prije proširenja imala je V(G) = 7, 
 
 ## 2. White-box testiranje
 
- **Git commit hash sa implementiranim testovima:** `[unijeti hash]`
+ **Git commit hash sa implementiranim testovima:** `7616a5f`
 
 ### 2.1. Primijenjene tehnike i pokrivenost (Code Coverage)
 
 | Tehnika testiranja | Primjenjiva? (Da/Ne) | Obrazloženje (ako nije primjenjiva) |Naziv unit test metoda u kodu |
 | :--- | :---: | :--- | :---: |
-| **Statement coverage** | `[Da/Ne]` | `[npr. /]` |  
-| **Branch (Decision) coverage** | `[Da/Ne]` | `[npr. /]` |  |
-| **Condition coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **MCDC coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **Loop coverage** | `[Da/Ne]` | `[npr. Nema petlji]` | |
-| **Data flow coverage** | `[Da/Ne]` | `[npr. Nema složenih uslova ili primijenjeno]` | |
-| **Path coverage** | `[Da/Ne]` | `[npr. Beskonačan broj puteva zbog petlje]` |  |
+| **Statement coverage** | Da | / | LicnoPreuzimanje_RadniDan_KreiraNarudzbuSaOsnovnimPoljima, BezClaima_KorisnikPoEmailu_KoristiKorisnikaSaEmailom, BezClaimaIBezEmaila_KoristiBiloKojegKorisnika, PraznaTabelaKorisnika_VracaContentSaGreskom, IzuzetakBezUnutrasnjeg_VracaContentBezUnutrasnjePoruke, Nedjelja_DatumSePomjeraNaPonedjeljak |
+| **Branch (Decision) coverage** | Da | / | svi testovi iz tabele 2.2 (svaki uslov je bio i tačan i netačan) |
+| **Condition coverage** | Da | Uslov petlje `DayOfWeek == Sunday \|\| DayOfYear == 1` | LicnoPreuzimanje_RadniDan_..., Nedjelja_DatumSePomjeraNaPonedjeljak, PrviJanuar_DatumSePomjeraNaDrugiJanuar |
+| **MCDC coverage** | Da | Isti uslov (A \|\| B): tri testa (FF, TF, FT), u svakom paru jedan uslov sam mijenja ishod | LicnoPreuzimanje_RadniDan_..., Nedjelja_DatumSePomjeraNaPonedjeljak, PrviJanuar_DatumSePomjeraNaDrugiJanuar |
+| **Loop coverage** | Da | petlja se izvrši 0, 1 i 2 puta; tri ili više iteracija je neizvodljivo jer nakon najviše dva pomjeranja datum postaje radni dan | LicnoPreuzimanje_RadniDan_..., Nedjelja_..., PrviJanuar_..., PrviJanuarNaSubotu_PetljaSeIzvrsiDvaPuta |
+| **Data flow coverage** | Da | Varijable `datumPreuzimanja`, `koeficijentSlozenosti` i `stvarniKorisnikId` (definicija-upotreba) | PrviJanuarNaSubotu_..., HitnaNarudzba_..., NenumerickiClaim_KoristiKorisnikaPoEmailu, BezClaimaIBezEmaila_... |
+| **Path coverage** | Ne (potpuno) | Zbog petlje i većeg broja grana broj putanja je prevelik; testiran je skup osnovnih (basis) putanja P1-P11 i dodatna putanja za petlju | svi testovi iz tabele 2.2 |
 
 ### 2.2. Dizajnirani testni slučajevi (Pregled)
 
 | ID testa | Naziv unit test metode u kodu | Ulazni parametri | Očekivani izlaz / ponašanje | Koju granu / putanju pokriva (čvorovi sa CFG-a) |
 | :--- | :--- | :--- | :--- | :--- |
-| **TC-01** | `NazivTesta_1` | `[ulaz]` | `[izlaz]` | `[npr. 1 -> 2 -> 4 -> 8]` |
-| **TC-02** | `NazivTesta_2` | `[ulaz]` | `[izlaz]` | `[npr. 1 -> 2 -> 3 -> 5 -> 8]` |
-| **TC-03** | `[...]` | `[...]` | `[...]` | `[...]` |
+| **TC-01** | `LicnoPreuzimanje_RadniDan_KreiraNarudzbuSaOsnovnimPoljima` | 10.1.2035., "LICNO_PREUZIMANJE", claim "7" | redirect na Index, KorisnikID = 7, status KREIRANA, ukupna cijena 0, koeficijent 1.0, datum nepromijenjen | 1-3-4-5-7-9-10-11-12-18-19-23 |
+| **TC-02** | `Dostava_NacinPreuzimanjaJeDostava` | 10.1.2035., "DOSTAVA", claim "7" | NacinPreuzimanja = DOSTAVA | 1-2-4-5-7-9-10-11-12-18-19-23 |
+| **TC-03** | `Nedjelja_DatumSePomjeraNaPonedjeljak` | 7.1.2035. (nedjelja) | datum preuzimanja 8.1.2035. | 1-3-4-6-4-5-7-9-10-11-12-18-19-23 |
+| **TC-04** | `PrviJanuar_DatumSePomjeraNaDrugiJanuar` | 1.1.2035. (ponedjeljak) | datum preuzimanja 2.1.2035. | 1-3-4-5-6-4-5-7-9-10-11-12-18-19-23 |
+| **TC-05** | `PrviJanuarNaSubotu_PetljaSeIzvrsiDvaPuta` | 1.1.2033. (subota) | datum preuzimanja 3.1.2033. | 1-3-4-5-6-4-6-4-5-7-9-10-11-12-18-19-23 |
+| **TC-06** | `HitnaNarudzba_KoeficijentJeJedanIPol` | DateTime.Now | koeficijent 1.5 | 1-3-4-5-7-8-10-11-12-18-19-23 |
+| **TC-07** | `BezClaima_KorisnikPoEmailu_KoristiKorisnikaSaEmailom` | bez claim-a, korisnici Id 5 (drugi email) i Id 11 (email iz koda) | KorisnikID = 11 | 1-3-4-5-7-9-10-12-13-14-18-19-23 |
+| **TC-08** | `NenumerickiClaim_KoristiKorisnikaPoEmailu` | claim "abc", isti korisnici | KorisnikID = 11 | 1-3-4-5-7-9-10-11-12-13-14-18-19-23 |
+| **TC-09** | `BezClaimaIBezEmaila_KoristiBiloKojegKorisnika` | bez claim-a, samo korisnik Id 5 | KorisnikID = 5 | 1-3-4-5-7-9-10-12-13-15-16-18-19-23 |
+| **TC-10** | `PraznaTabelaKorisnika_VracaContentSaGreskom` | bez claim-a, prazna tabela Users | Content s greškom, nema narudžbe | 1-3-4-5-7-9-10-12-13-15-17-23 |
+| **TC-11** | `IzuzetakBezUnutrasnjeg_VracaContentBezUnutrasnjePoruke` | SaveChangesAsync baca izuzetak bez unutrašnjeg | Content "…pao upis -> " | 1-3-4-5-7-9-10-11-12-18-20-22-23 |
+| **TC-12** | `IzuzetakSaUnutrasnjim_VracaContentSaUnutrasnjomPorukom` | SaveChangesAsync baca izuzetak s unutrašnjim | Content "…pao upis -> unutrasnja greska" | 1-3-4-5-7-9-10-11-12-18-20-21-23 |
 
 ### 2.3. Dokaz izvršavanja i pokrivenosti
  **Screenshot Test Runner-a i Code Coverage alata:**
-  `(slika)`
+  ![Testovi](dodatak_izvjestaju/Lea_Alić/testovi.PNG)
+![Coverage](dodatak_izvjestaju/Lea_Alić/coverage.PNG)
 
 ---
 
