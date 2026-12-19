@@ -110,7 +110,7 @@ flowchart TD
 
 ### 1.3 Poređenje s Code Metrics alatom
 
-![Code Metrics](slike/codemetrics.png)
+![Code Metrics](codemetrics.png)
 
 | Metrika | Ručni izračun | Visual Studio |
 |---|---|---|
