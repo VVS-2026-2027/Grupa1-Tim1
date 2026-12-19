@@ -118,26 +118,31 @@ Proširenje nije bilo potrebno jer je V(G) = 9 ≥ 7
 
 ## 4. Refaktoring
 
- **Finalni Git commit hash (nakon refaktoringa):** `[unijeti hash]`
+ **Finalni Git commit hash (nakon refaktoringa):** `aaf5ffa`
 
 ### 4.1. Pregled refaktoring koraka po checklisti
 
 | Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
 | :---: | :--- | :--- | :--- |
-| **1.** | `[npr. Extract Method]` | `[npr. Stavka 4 - Preduga metoda]` | `[Izdvojen blok za validaciju u zasebnu metodu]` |
-| **2.** | `[npr. Replace Magic Number]` | `[npr. Stavka 12 - Magični brojevi]` | `[Uvedene konstante za koeficijente]` |
-| **3.** | `[...]` | `[...]` | `[...]` |
+| **1.** | Extract a routine | Routine Level Refactorings: *Extract a routine* (smell: *A routine is too long*) | Iz duge metode izdvojeno pet metoda: `OdrediKorisnikId`, `ParsirajCijene`, `KreirajNarudzbu`, `SnimiStavke`, `OcistiKorpu`. |
+| **2.** | Move a complex boolean expression into a well-named boolean function | Statement Level Refactorings | Uslov `nazivi == null \|\| cijene == null \|\| nazivi.Length == 0` zamijenjen pozivom `KorpaImaStavke(...)`. |
+| **3.** | Replace a magic number with a named constant | Data Level Refactorings | Vrijednost `1.25` zamijenjena konstantom `PodrazumijevaniKoeficijentSlozenosti`, a TempData ključevi konstantama `KljucNazivi` i `KljucCijene`. |
+| **4.** | Substitute a simple algorithm for a complex algorithm | Routine Level Refactorings | Petlja za sabiranje cijena zamijenjena pozivom `vrijednostiCijena.Sum()`. |
 
 ### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
 | Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
 | :--- | :---: | :---: | :---: |
-| **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[npr. -4]` |
-| **Broj linija koda (LOC)** | `[broj]` | `[broj]` | `[npr. -12]` |
-| **Indeks održavanja (MI)** | `[broj]` | `[broj]` | `[npr. +15]` |
+| **Ciklomatska kompleksnost ($V(G)$)** | `9` | `2` | `-7` |
+| **Broj linija koda (LOC)** | `88` | `16` | `-72` |
+| **Indeks održavanja (MI)** | `42` | `63` | `+21` |
 
  **Screenshot finalnog stanja Code Metrics alata:**
-  `(slika)`
+  ![Metrike refaktoring](dodatak_izvjestaju/Amra_Merdzanic/metrike_refaktoring_cetvrti.png)
+
 
 ### 4.3. Zaključak o refaktoringu
- **Kratka analiza (maksimalno 3 rečenice):** `[Kako je refaktoring utjecao na čitljivost i metrike?]`
+ **Kratka analiza (maksimalno 3 rečenice):** `Glavna metoda je sada kratak slijed poziva s V(G) = 2 i MI = 63 (ranije 9 i 42),
+ pa se čita kao opis toka narudžbe. Kompleksnost nije nestala nego je raspoređena na šest pomoćnih metoda, od kojih nijedna nema V(G) veći od 3,
+ tako da se svaka može testirati i mijenjati zasebno. Ukupan broj linija je porastao (pomoćne metode zajedno imaju više linija od originala),
+ što je cijena jasnijeg razdvajanja odgovornosti.`
