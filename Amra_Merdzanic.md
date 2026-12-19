@@ -31,7 +31,7 @@ Proširenje nije bilo potrebno jer je V(G) = 9 ≥ 7
 * **Rukom nacrtan kontrolni graf (CFG):** 
   ![Kontrolni graf](dodatak_izvjestaju/Amra_Merdzanic/kontrolni_graf.jpg)
 * **Screenshot IDE Code Metrics alata:**
-  ![Code Metrics](dodatak_izvjestaju/Amra_Merdzanic/code_metrics.png)
+  ![Code Metrics](dodatak_izvjestaju/Amra_Merdzanic/code_metrics_prvi.PNG)
 * **Raspisane putanje u kontrolom grafu:** 
 * Čvorovi: 1 čitanje TempData; 2 `nazivi == null`; 3 `cijene == null`; 4 `nazivi.Length == 0`; 5 inicijalizacija `korisnikId` i čitanje claim-a; 6 claim nije prazan; 7 `int.TryParse`; 8 `korisnikId == 0`; 9 dohvat prvog korisnika; 10 `prviKorisnik != null`; 11 `korisnikId = prviKorisnik.Id`; 12 `medjuzbir = 0`; 13 `foreach`; 14 sabiranje cijene; 15 kreiranje i snimanje narudžbe; 16 `for`; 17 kreiranje torte i stavke; 18 `SaveChanges` i čišćenje TempData; 19 izlaz.
   * P1: 1-2-19
@@ -85,8 +85,8 @@ Proširenje nije bilo potrebno jer je V(G) = 9 ≥ 7
 
 ### 2.3. Dokaz izvršavanja i pokrivenosti
  **Screenshot Test Runner-a i Code Coverage alata:**
-  ![Testovi](dodatak_izvjestaja/Amra_Merdzanic/testovi_drugi.png)
-![Coverage](dodatak_izvjestaja/Amra_Merdzanic/coverage_drugi.png)
+  ![Testovi](dodatak_izvjestaju/Amra_Merdzanic/testovi_drugi.PNG)
+![Coverage](dodatak_izvjestaju/Amra_Merdzanic/coverage_drugi.PNG)
 
 ---
 
@@ -138,7 +138,7 @@ Proširenje nije bilo potrebno jer je V(G) = 9 ≥ 7
 | **Indeks održavanja (MI)** | `42` | `63` | `+21` |
 
  **Screenshot finalnog stanja Code Metrics alata:**
-  ![Metrike refaktoring](dodatak_izvjestaju/Amra_Merdzanic/metrike_refaktoring_cetvrti.png)
+  ![Metrike refaktoring](dodatak_izvjestaju/Amra_Merdzanic/metrike_refaktoring_cetvrti.PNG)
 
 
 ### 4.3. Zaključak o refaktoringu
