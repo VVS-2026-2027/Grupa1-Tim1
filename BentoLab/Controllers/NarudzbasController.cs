@@ -193,5 +193,76 @@ namespace BentoLab.Controllers
                 return Content($"Greška prilikom kreiranja narudžbe: {ex.Message} -> {ex.InnerException?.Message}");
             }
         }
+        // TUNING 2: projekcija Select(u => u.Id) (dohvata se samo Id, a ne cijeli korisnik)
+        internal async Task<IActionResult> Create2(DateTime datumPreuzimanja, string nacinPreuzimanjaStr)
+        {
+            try
+            {
+                NacinPreuzimanja nacin = nacinPreuzimanjaStr == "DOSTAVA" ? NacinPreuzimanja.DOSTAVA : NacinPreuzimanja.LICNO_PREUZIMANJE;
+
+                while (datumPreuzimanja.DayOfWeek == DayOfWeek.Sunday || datumPreuzimanja.DayOfYear == 1)
+                {
+                    datumPreuzimanja = datumPreuzimanja.AddDays(1);
+                }
+
+                double koeficijentSlozenosti = (datumPreuzimanja - DateTime.Now).TotalDays < 3 ? 1.5 : 1.0;
+
+                string trenutniKorisnikIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+                int stvarniKorisnikId = 0;
+
+                if (!string.IsNullOrEmpty(trenutniKorisnikIdStr))
+                {
+                    int.TryParse(trenutniKorisnikIdStr, out stvarniKorisnikId);
+                }
+
+                if (stvarniKorisnikId == 0)
+                {
+                    int idPoEmailu = await _context.Users.AsNoTracking()
+                        .Where(u => u.Email == "amerdzanic1@etf.unsa.ba")
+                        .Select(u => u.Id)
+                        .FirstOrDefaultAsync();
+
+                    if (idPoEmailu != 0)
+                    {
+                        stvarniKorisnikId = idPoEmailu;
+                    }
+                    else
+                    {
+                        int idBilokojeg = await _context.Users.AsNoTracking()
+                            .Select(u => u.Id)
+                            .FirstOrDefaultAsync();
+
+                        if (idBilokojeg != 0)
+                        {
+                            stvarniKorisnikId = idBilokojeg;
+                        }
+                        else
+                        {
+                            return Content("Greška: Tabela sa korisnicima (Users) je potpuno prazna u bazi!");
+                        }
+                    }
+                }
+
+                var novaNarudzba = new Narudzba
+                {
+                    KorisnikID = stvarniKorisnikId,
+                    DatumNarudzbe = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Utc),
+                    DatumPreuzimanja = DateTime.SpecifyKind(datumPreuzimanja, DateTimeKind.Utc),
+                    NacinPreuzimanja = nacin,
+                    Status = StatusNarudzbe.KREIRANA,
+                    UkupnaCijena = 0,
+                    KoeficijentSlozenosti = koeficijentSlozenosti
+                };
+
+                _context.Narudzbe.Add(novaNarudzba);
+                await _context.SaveChangesAsync();
+
+                return RedirectToAction(nameof(Index));
+            }
+            catch (Exception ex)
+            {
+                return Content($"Greška prilikom kreiranja narudžbe: {ex.Message} -> {ex.InnerException?.Message}");
+            }
+        }
     }
 }
