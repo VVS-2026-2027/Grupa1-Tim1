@@ -30,4 +30,9 @@
     <Folder Include="wwwroot\NewFolder\" />
   </ItemGroup>
 
+	<ItemGroup>
+		<InternalsVisibleTo Include="UnitTestiranje" />
+		<InternalsVisibleTo Include="BentoLab.Benchmarks" />
+	</ItemGroup>
+	
 </Project>
