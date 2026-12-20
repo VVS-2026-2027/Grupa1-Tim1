@@ -166,5 +166,97 @@ namespace BentoLab.Controllers
             TempData.Keep();
             return RedirectToAction(nameof(Procjena));
         }
+    
+        private const double PodrazumijevanaOsnovnaCijena = 20.0;
+        private const double CijenaSlaga = 1.0;
+        private const double CijenaDodatka = 1.0;
+        private const double KoeficijentCijene = 1.25;
+
+        private static readonly Dictionary<string, double> CijeneOkusa = new()
+        {
+            ["Bueno"] = 22.0,
+            ["Nutella"] = 22.0,
+            ["Raffaelo"] = 23.0,
+            ["Berry pistachio"] = 25.0
+        };
+
+        private static readonly Dictionary<string, double> CijeneUkrasa = new()
+        {
+            ["Perlice"] = 1.0,
+            ["Šljokice"] = 1.0,
+            ["Cvijeće"] = 2.0,
+            ["Mašnice"] = 3.0,
+            ["Figurica"] = 5.0
+        };
+
+        [NonAction]
+        public IActionResult DekoracijaRefaktorisano(
+            List<string> ukrasi,
+            string slag,
+            string dodaci,
+            string napomena)
+        {
+            string okus = TempData["IzabraniOkus"]?.ToString() ?? "Bueno";
+
+            bool imaUkrase = ukrasi != null && ukrasi.Count > 0;
+            bool imaSlag = !string.IsNullOrEmpty(slag);
+            bool imaDodatke = !string.IsNullOrEmpty(dodaci);
+
+            TempData["IzabraniUkrasi"] = imaUkrase ? string.Join(", ", ukrasi) : "Nema ukrasa";
+            TempData["IzabraniSlag"] = imaSlag ? slag : "Ništa";
+            TempData["IzabraniDodaci"] = imaDodatke ? dodaci : "Ništa od ponuđenog";
+            TempData["Napomena"] = napomena;
+
+            double osnovnaCijena = IzracunajOsnovnuCijenu(okus);
+            double dodatnaCijena = IzracunajDodatnuCijenu(
+                ukrasi,
+                imaUkrase,
+                imaSlag && slag != "Ništa",
+                imaDodatke && dodaci != "Ništa od ponuđenog");
+            double konacnaCijena = (osnovnaCijena + dodatnaCijena) * KoeficijentCijene;
+
+            UpisiCijene(osnovnaCijena, dodatnaCijena, konacnaCijena);
+
+            TempData.Keep();
+            return RedirectToAction(nameof(Procjena));
+        }
+
+        private static double IzracunajOsnovnuCijenu(string okus) =>
+            CijeneOkusa.TryGetValue(okus, out double cijena)
+                ? cijena
+                : PodrazumijevanaOsnovnaCijena;
+
+        private static double IzracunajDodatnuCijenu(
+            List<string> ukrasi,
+            bool imaUkrase,
+            bool dodatiSlag,
+            bool dodatiDodatak)
+        {
+            double dodatna = 0.0;
+
+            if (imaUkrase)
+            {
+                for (int i = 0; i < ukrasi.Count; i++)
+                {
+                    if (CijeneUkrasa.TryGetValue(ukrasi[i], out double cijenaUkrasa))
+                    {
+                        dodatna += cijenaUkrasa;
+                    }
+                }
+            }
+
+            if (dodatiSlag) dodatna += CijenaSlaga;
+            if (dodatiDodatak) dodatna += CijenaDodatka;
+
+            return dodatna;
+        }
+
+        private void UpisiCijene(double osnovnaCijena, double dodatnaCijena, double konacnaCijena)
+        {
+            TempData["OsnovnaCijena"] = osnovnaCijena.ToString("F2", CultureInfo.InvariantCulture);
+            TempData["DodatnoCijena"] = dodatnaCijena.ToString("F2", CultureInfo.InvariantCulture);
+            TempData["Koeficijent"] = KoeficijentCijene.ToString("F2", CultureInfo.InvariantCulture);
+            TempData["UkupnaCijenaKonacna"] = konacnaCijena.ToString("F2", CultureInfo.InvariantCulture);
+        }
     }
 }

@@ -303,4 +303,49 @@ Uvođenje `switch` konstrukcije u `Dekoracija3` smanjilo je ciklomatsku kompleks
 ![Svi white box i tuning testovi](tuning_testovi.png)
 ![Code Metrics poslije tuninga](codemetrics_tuning.png)
 
+## 4. Refaktoring
+
+Nakon završenog code tuninga, metoda `Dekoracija3` je i dalje imala nizak indeks održavanja (45), ciklomatsku kompleksnost 17 i 56 izvornih linija koda, jer je na jednom mjestu obavljala više različitih zadataka: čitanje podataka iz `TempData`, formatiranje tekstova, računanje osnovne i dodatne cijene te upis rezultata nazad u `TempData`. Refaktoringom je metoda razbijena na manje, jasno imenovane cjeline, a magični brojevi i ponovljena logika izdvojeni su u konstante, rječnike i pomoćne metode.
+
+### 4.1 Primijenjene promjene i mapiranje na checklistu
+
+Svaka promjena povezana je sa stavkom iz kontrolne liste *CHECKLIST: Reasons to Refactor*:
+
+| Primijenjena promjena | Stavka iz checkliste | Obrazloženje |
+|---|---|---|
+| Razdvajanje metode na `IzracunajOsnovnuCijenu`, `IzracunajDodatnuCijenu` i `UpisiCijene` | *A routine is too long* / *A class has poor cohesion* | Metoda je imala 42–56 linija i kombinirala četiri odgovornosti odjednom (čitanje, formatiranje, izračun i upis). |
+| Uklanjanje čitanja nekorištenih varijabli `oblik` i `boja` iz `TempData` | *A program contains code that seems like it might be needed someday* | Podaci su se čitali iz `TempData`, a nigdje se nisu koristili, što je ujedno dodavalo 4 suvišne grane (`?.` i `??`) u Visual Studio metrici. |
+| Zamjena `switch` grananja za okuse i ukrase s `Dictionary` mapiranjem | *Code is duplicated* / *A routine is too long* | Ponovljene grane poređenja stringova zamijenjene su jednostavnim pregledom u tabeli cijena (`TryGetValue`). |
+| Zamjena magičnih brojeva (`20`, `22`, `23`, `25`, `1.0`, `2.0`, `3.0`, `5.0`, `1.25`) imenskim konstantama | *Comments are used to explain difficult code* / *A primitive data type is overloaded* | Umjesto sirovih brojeva, nazivi konstanti sami objašnjavaju značenje svake vrijednosti. |
+| Jasno imenovanje pomoćnih metoda (`IzracunajOsnovnuCijenu`, `IzracunajDodatnuCijenu`, `UpisiCijene`) | *A routine has a poor name* | Svaka metoda imenom precizno opisuje jednu stvar koju radi, za razliku od općeg naziva `Dekoracija3`. |
+
+### 4.2 Verifikacija ispravnosti
+
+Pokrenuti su svi testovi u projektu `UnitTestiranje`, uključujući 56 white box slučajeva nad `DekoracijaRefaktorisano`. Svi testovi prolaze: **512 od 512** (0 palih, 0 preskočenih) za 40.5 sekundi, što potvrđuje da refaktoring nije promijenio ponašanje metode.
+
+![Svi testovi nakon refaktoringa](refaktoring_testovi.png)
+
+### 4.3 Code Metrics prije i poslije refaktoringa
+
+| Metoda / član | Maintainability Index | Cyclomatic Complexity | Class Coupling | Lines of Source code | Lines of Executable code |
+|---|---:|---:|---:|---:|---:|
+| `Dekoracija` (original) | 43 | 26 | 9 | 42 | 29 |
+| `Dekoracija3` (poslije tuninga) | 45 | 17 | 8 | 56 | 26 |
+| `DekoracijaRefaktorisano` | **54** | **9** | **6** | **31** | **15** |
+| `IzracunajOsnovnuCijenu` | **91** | **2** | **1** | **4** | **1** |
+| `IzracunajDodatnuCijenu` | **64** | **6** | **2** | **24** | **8** |
+| `UpisiCijene` | **71** | **1** | **3** | **7** | **4** |
+| Konstante (4 × `const double`) | 93 | 0 | 0 | 1 | 1 |
+| `CijeneOkusa` (`Dictionary`) | 81 | 0 | 1 | 6 | 1 |
+| `CijeneUkrasa` (`Dictionary`) | 80 | 0 | 1 | 7 | 1 |
+
+![Code Metrics poslije refaktoringa](codemetrics_refaktoring.png)
+
+### 4.4 Diskusija utjecaja na Code Metrics
+
+- **Cyclomatic Complexity (McCabe):** U glavnoj metodi pala je s **26** (original) i **17** (poslije tuninga) na **9**, što je ispod preporučene granice od 10. Sve pomoćne metode imaju vrlo nisku kompleksnost: `IzracunajOsnovnuCijenu` ima 2, `UpisiCijene` 1, a `IzracunajDodatnuCijenu` 6.
+- **Maintainability Index:** Porastao je u glavnoj metodi s **43** (original) i **45** (`Dekoracija3`) na **54**, dok su izdvojene pomoćne metode dostigle znatno više vrijednosti (**64**, **71** i **91**).
+- **Lines of Source / Executable code:** Glavna metoda je skraćena s 42 izvorne (29 izvršnih) linije na **31 izvornu (15 izvršnih)** liniju koda, a u odnosu na `Dekoracija3` (56 izvornih linija) to je gotovo dvostruko manje.
+- **Class Coupling:** Povezanost glavne metode pala je s **9** (original) i **8** (`Dekoracija3`) na **6**. Pomoćne metode za izračun cijene (`IzracunajOsnovnuCijenu` i `IzracunajDodatnuCijenu`) imaju coupling samo **1** i **2** jer više ne ovise o `TempData` ni o `CultureInfo`, što ih čini jednostavnim za održavanje i testiranje.
+- 
 **Napomena o korištenju AI alata:** za pomoć pri izradi testova i izvještaja korišten je AI alat (Claude). Sve što je predano sam provjerila i razumijem.
