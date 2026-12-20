@@ -250,4 +250,57 @@ Pokrivenost od 100% znači da je svaka linija izvršena bar jednom, a ne da u me
 - **Ponovljeni uslovi:** `ukrasi != null`, `slag` i `dodaci` provjeravaju se po dva puta, što povećava kompleksnost i čini 3 putanje neizvodljivima.
 - **Magični brojevi:** cijene (20, 22, 23, 25, 1.0, 2.0, 3.0, 5.0) i koeficijent 1.25 su upisani direktno u kod.
 
+## 3. Code tuning
+
+Originalna metoda `Dekoracija` ostala je nepromijenjena, a svaka tehnika tuninga je implementirana u novoj metodi (`Dekoracija1`, `Dekoracija2`, `Dekoracija3`) kao iterativna izmjena prethodne.
+
+### 3.1 Primijenjene tehnike
+
+| Metoda | Tehnika | Šta je promijenjeno |
+|---|---|---|
+| `Dekoracija1` | Eliminacija zajedničkih podizraza | Uslovi za `slag`, `dodaci` i `ukrasi != null` računaju se jednom umjesto dva puta |
+| `Dekoracija2` | Jeftinija operacija umjesto skuplje | `ukrasi.Any()` (LINQ) zamijenjeno s `ukrasi.Count > 0`, a `foreach` s `for` |
+| `Dekoracija3` | Zamjena lanca `if / else if` sa `switch` | `switch` za osnovnu cijenu okusa i dodatne cijene ukrasa |
+
+### 3.2 Provjera ispravnosti (regresijski testovi)
+
+Svih 56 white box slučajeva pokrenuto je nad originalnom metodom i sve tri nove verzije u projektu `UnitTestiranje` (`TortaControllerDekoracijaTuningTests.cs`). Svih **224/224 testa prolaze** (4 × 56).
+
+### 3.3 Mjerenje vremena i memorije
+
+Mjerenje je izvršeno u **Release** konfiguraciji pomoću `Stopwatch` (vrijeme) i `GC.GetAllocatedBytesForCurrentThread()` (alocirana memorija), uz **200.000 poziva × 7 rundi** (medijana).
+
+*Napomena:* Ovakvo mjerenje je manje rigorozno od `BenchmarkDotNet` alata (testovi su se izvršavali paralelno), pa su male razlike od 1–3% unutar uobičajenog šuma mjerenja.
+
+| Scenarij | Verzija | Vrijeme (ns/poziv) | Memorija (B/poziv) | Omjer |
+|---|---|---:|---:|---:|
+| Bez ukrasa | `Dekoracija` (original) | 2674.9 | 232 | 1.00 |
+| Bez ukrasa | `Dekoracija1` | 2703.2 | 232 | 1.01 |
+| Bez ukrasa | `Dekoracija2` | 2707.7 | 232 | 1.01 |
+| Bez ukrasa | `Dekoracija3` | 2731.5 | 232 | 1.02 |
+| Najgori (5 ukrasa) | `Dekoracija` (original) | 2936.5 | 344 | 1.00 |
+| Najgori (5 ukrasa) | `Dekoracija1` | 2841.4 | 344 | 0.97 |
+| Najgori (5 ukrasa) | `Dekoracija2` | 2933.6 | 344 | 1.00 |
+| Najgori (5 ukrasa) | `Dekoracija3` | 2948.8 | 344 | 1.00 |
+| Tipičan (3 ukrasa) | `Dekoracija` (original) | 3017.7 | 312 | 1.00 |
+| Tipičan (3 ukrasa) | `Dekoracija1` | 2974.3 | 312 | 0.99 |
+| Tipičan (3 ukrasa) | `Dekoracija2` | 2922.0 | 312 | 0.97 |
+| Tipičan (3 ukrasa) | `Dekoracija3` | 2997.6 | 312 | 0.99 |
+
+**Diskusija performansi:** Alocirana memorija je identična u svim verzijama (232 B / 312 B / 344 B po pozivu) jer najveći dio alokacija i vremena troše `TempData` i formatiranje stringova, a ne samo grananje i petlja. Vremenske razlike su minimalne (±1–3%): u najgorem slučaju je najbrža `Dekoracija1` (0.97×), a u tipičnom `Dekoracija2` (0.97×).
+
+### 3.4 Code Metrics prije i poslije tuninga
+
+| Metoda | Maintainability Index | Cyclomatic Complexity | Class Coupling | Lines of Source code | Lines of Executable code |
+|---|---:|---:|---:|---:|---:|
+| `Dekoracija` (original) | 43 | 26 | 9 | 42 | 29 |
+| `Dekoracija1` | 42 | 26 | 9 | 49 | 32 |
+| `Dekoracija2` | 41 | 26 | 8 | 50 | 33 |
+| `Dekoracija3` | **45** | **17** | **8** | 56 | **26** |
+
+Uvođenje `switch` konstrukcije u `Dekoracija3` smanjilo je ciklomatsku kompleksnost s **26 na 17** i broj izvršnih linija s **29 na 26**, čime je indeks održavanja porastao s **43 na 45**.
+
+![Svi white box i tuning testovi](tuning_testovi.png)
+![Code Metrics poslije tuninga](codemetrics_tuning.png)
+
 **Napomena o korištenju AI alata:** za pomoć pri izradi testova i izvještaja korišten je AI alat (Claude). Sve što je predano sam provjerila i razumijem.

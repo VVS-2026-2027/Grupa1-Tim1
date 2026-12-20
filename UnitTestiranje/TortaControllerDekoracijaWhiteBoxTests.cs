@@ -35,15 +35,22 @@ namespace UnitTestiranje
             };
         }
 
+        // Poziva testiranu metodu. Izvedene klase (testovi za Dekoraciju1, 2, 3, 4) ovo preklapaju
+        // i tako pokreću ISTE testove nad novom verzijom metode.
+        protected virtual IActionResult Pozovi(TortaController controller, List<string>? ukrasi, string? slag, string? dodaci)
+        {
+            return controller.Dekoracija(ukrasi!, slag!, dodaci!, "");
+        }
+
         // Poziva Dekoraciju (POST) s datim okusom (null = TempData bez okusa) i vraća kontroler za provjeru TempData.
-        private static TortaController Izvrsi(string? okus, List<string>? ukrasi, string? slag, string? dodaci)
+        private TortaController Izvrsi(string? okus, List<string>? ukrasi, string? slag, string? dodaci)
         {
             var podaci = new Dictionary<string, object>();
             if (okus != null) podaci["IzabraniOkus"] = okus;
 
             var controller = KreirajController(podaci);
 
-            var rezultat = controller.Dekoracija(ukrasi!, slag!, dodaci!, "");
+            var rezultat = Pozovi(controller, ukrasi, slag, dodaci);
 
             Assert.IsInstanceOfType(rezultat, typeof(RedirectToActionResult));
             Assert.AreEqual("Procjena", ((RedirectToActionResult)rezultat).ActionName);
@@ -269,7 +276,7 @@ namespace UnitTestiranje
             };
             var controller = KreirajController(podaci);
 
-            controller.Dekoracija(new List<string>(), "Ništa", "Ništa od ponuđenog", "");
+            Pozovi(controller, new List<string>(), "Ništa", "Ništa od ponuđenog");
 
             Assert.AreEqual("23.00", controller.TempData["OsnovnaCijena"]);
         }
@@ -281,7 +288,7 @@ namespace UnitTestiranje
         {
             var controller = KreirajController(new Dictionary<string, object>());
 
-            controller.Dekoracija(new List<string>(), "Ništa", "Ništa od ponuđenog", "");
+            Pozovi(controller, new List<string>(), "Ništa", "Ništa od ponuđenog");
 
             Assert.AreEqual("22.00", controller.TempData["OsnovnaCijena"]);
         }

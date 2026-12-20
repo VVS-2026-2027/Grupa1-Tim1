@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace BentoLab.Controllers
 {
-    public class TortaController : Controller
+    public partial class TortaController : Controller
     {
         public IActionResult Index()
         {
