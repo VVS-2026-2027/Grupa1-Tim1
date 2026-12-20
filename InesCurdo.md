@@ -94,6 +94,16 @@ Plavi čvorovi su odluke (T = uslov tačan, F = uslov netačan), a bijeli čvoro
 
 Ručno izračunata kompleksnost je 20, a alat prikazuje 26. Razlika od 6 nastaje jer Visual Studio kao tačke grananja broji i operatore `?.` (null-conditional) i `??` (null-coalescing). Svaki od njih ima dva moguća ishoda: ili je vrijednost `null` ili nije. U prve tri linije metode (`okus`, `oblik`, `boja`) koristi se izraz oblika `TempData[...]?.ToString() ?? "..."`, koji sadrži po jedan `?.` i jedan `??`. To je 3 × 2 = 6 dodatnih grana, pa je 20 + 6 = 26.
 
+Ovu tvrdnju sam provjerila na probnoj klasi s tri metode: `A` koristi samo operator `??`, `B` samo `?.`, a `C` ne koristi nijedan od njih (kontrola). Code Metrics je za A i B pokazao Cyclomatic Complexity 2, a za C 1, što potvrđuje da Visual Studio svaki od ova dva operatora broji kao jednu dodatnu granu. Probna klasa nije dio projekta i obrisana je nakon mjerenja.
+
+| Metoda | Sadržaj | Cyclomatic Complexity |
+|---|---|---|
+| A | `return s ?? "x";` | 2 |
+| B | `return o?.ToString();` | 2 |
+| C | `return s;` | 1 |
+
+![Probna klasa u Code Metrics](probno_metrics.png)
+
 U ručnom izračunu nisam brojala ove operatore jer se klasična McCabeova definicija odnosi na naredbe grananja (`if`, petlje, `case`, logičke operatore i ternarni operator). Oba rezultata su ispravna, samo se razlikuju u tome šta smatraju tačkom odlučivanja.
 
 ### 1.4 Kvalitet koda kroz metrike
