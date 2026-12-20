@@ -323,7 +323,7 @@ Svaka promjena povezana je sa stavkom iz kontrolne liste *CHECKLIST: Reasons to 
 
 Pokrenuti su svi testovi u projektu `UnitTestiranje`, uključujući 56 white box slučajeva nad `DekoracijaRefaktorisano`. Svi testovi prolaze: **512 od 512** (0 palih, 0 preskočenih) za 40.5 sekundi, što potvrđuje da refaktoring nije promijenio ponašanje metode.
 
-![Svi testovi nakon refaktoringa](refaktoring_testovi.png)
+![Svi testovi nakon refaktoringa](testovi_refaktoring.png)
 
 ### 4.3 Code Metrics prije i poslije refaktoringa
 
