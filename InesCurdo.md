@@ -116,3 +116,138 @@ U ručnom izračunu nisam brojala ove operatore jer se klasična McCabeova defin
 V(G) je gornja granica broja testova, a ne tačan broj. Zbog ponovljenih uslova (`ukrasi != null` se provjerava dva puta, a `slag` i `dodaci` po dva puta) nije moguće izvršiti svih 20 putanja, pa je izvodljivo najviše 17 linearno nezavisnih (detalji u dijelu o testiranju putanja).
 
 **Zaključak:** metoda je funkcionalno ispravna, ali je preopterećena. Ima previše odgovornosti, dugačke lance `if / else if` i magične brojeve (cijene i koeficijent 1.25). Zbog toga je kandidat za code tuning i refaktoring.
+
+
+## 2. White box testiranje
+
+White box testovi se biraju na osnovu strukture koda, a cilj im je da pokriju naredbe, grane, uslove, petlje i putanje. Testove sam napisala u MSTest-u, u projektu `UnitTestiranje`, u novom fajlu `TortaControllerDekoracijaWhiteBoxTests.cs`. Svaki test ima komentar s imenom white box metode i specifičnim slučajem koji provjerava, a imena testova počinju s `WB_`. Postojeći testovi iz prvog dijela projekta nisu mijenjani.
+
+### 2.1 Okruženje testova
+
+- **Okvir:** MSTest, a za parametrizovane testove `[DataRow]`.
+- **TempData:** metoda čita i piše u `TempData`, pa kontroler dobija lažni `ITempDataProvider` napravljen pomoću Moq biblioteke. Tako test može unaprijed postaviti okus, a poslije provjeriti upisane vrijednosti.
+- **Pomoćne metode:** `Izvrsi(okus, ukrasi, slag, dodaci)` poziva `Dekoracija` i provjerava da je rezultat preusmjeravanje na `Procjena`, a `ProvjeriCijene(...)` provjerava osnovnu cijenu, dodatnu cijenu i ukupnu cijenu.
+- **Provjera cijena:** očekivane vrijednosti su izračunate ručno po formuli (osnovna + dodatna) × 1.25, pa su tek onda upisane u testove.
+
+### 2.2 Primijenjene tehnike
+
+| Tehnika | Primijenjena? | Kako je pokrivena |
+|---|---|---|
+| Pokrivenost naredbi (statement) | Da | 3 testa, svaki okus u kojem se mijenja osnovna cijena i svi ukrasi, slag i dodaci |
+| Pokrivenost grana (branch) | Da | 5 testova, svaka od 14 odluka ima ishod i tačno i netačno |
+| Pokrivenost uslova (condition) | Da | svaki atomarni uslov je bar jednom tačan i bar jednom netačan, kroz MC/DC testove |
+| MC/DC | Da | 5 složenih uslova (C1–C5), po n + 1 testova |
+| Pokrivenost višestrukih uslova (multiple condition) | Djelimično | kombinacije koje nisu moguće (npr. `okus` istovremeno Bueno i Nutella) nisu testirane |
+| Testiranje petlji | Da | `foreach`: 0 (prazna lista i `null`), 1, 2 i 10 iteracija |
+| Tok podataka (data flow) | Da | def-use za `osnovnaCijena` i `dodatnaCijena` |
+| Testiranje bazičnih putanja | Da | 17 linearno nezavisnih izvodljivih putanja |
+| Pokrivenost izuzetaka | Ne | metoda nema `try / catch` |
+
+### 2.3 Testni slučajevi
+
+**Pokrivenost naredbi**
+
+| Test | Ulaz | Očekivana ukupna cijena |
+|---|---|---|
+| WB_SC1_Bueno_SviUkrasi | Bueno, svih 5 ukrasa, slag i dodatak | 45.00 |
+| WB_SC2_Raffaelo_SviUkrasi | Raffaelo, isto | 46.25 |
+| WB_SC3_Berry_SviUkrasi | Berry pistachio, isto | 48.75 |
+
+**Pokrivenost grana**
+
+| Test | Ulaz | Šta se pokriva |
+|---|---|---|
+| WB_BC1_SveOdlukeNetacne | nepoznat okus, sve `null` | sve odluke netačne (ukupno 25.00) |
+| WB_BC2_SveOdlukeTacne_Nutella | Nutella, svi ukrasi, slag, dodatak | odluke o ukrasima, slagu i dodatku tačne (45.00) |
+| WB_BC3_Raffaelo_PrazanSpisakUkrasa | Raffaelo, prazna lista | `ukrasi.Any()` netačno, petlja se ne izvršava (28.75) |
+| WB_BC4_BerryPistachio | Berry pistachio | grana Berry pistachio (31.25) |
+| WB_BC5_NepoznatUkras | ukras "Balon" | `ukras == "Figurica"` netačno (27.50) |
+
+**Pokrivenost uslova i MC/DC**
+
+| Test | Uslov | Slučajevi |
+|---|---|---|
+| WB_MCDC1a, 1b, 1c | C1: `ukrasi != null && ukrasi.Any()` | `null`, prazna lista, jedan element |
+| WB_MCDC2_Okus_BuenoIliNutella | C2: `okus == "Bueno" \|\| okus == "Nutella"` | Bueno, Nutella, nepoznat okus |
+| WB_MCDC3_Ukras_PerliceIliSljokice | C3: `ukras == "Perlice" \|\| ukras == "Šljokice"` | Perlice, Šljokice, Cvijeće |
+| WB_MCDC4_Slag | C4: `slag != "Ništa" && !string.IsNullOrEmpty(slag)` | "Šlag", "Ništa", "", `null` |
+| WB_MCDC5_Dodaci | C5: `dodaci != "Ništa od ponuđenog" && !string.IsNullOrEmpty(dodaci)` | "Voće", "Ništa od ponuđenog", "", `null` |
+
+Za uslov oblika A && B potrebna su n + 1 = 3 testa: (T, T) daje tačno, (F, ·) daje netačno i (T, F) daje netačno, pa svaki atomarni uslov sam mijenja ishod cijele odluke. Zbog kratkog spajanja (`&&`, `||`) drugi operand se ne evaluira kad je ishod već poznat, pa se radi o maskiranom MC/DC.
+
+**Operatori `?.` i `??` (dodatne grane koje Visual Studio broji)**
+
+| Test | Ulaz | Očekivano |
+|---|---|---|
+| WB_NC1_TempDataImaVrijednosti | TempData sadrži okus Raffaelo | osnovna cijena 23.00 |
+| WB_NC2_TempDataPrazan_KoristiPodrazumijevano | prazan TempData | podrazumijevani okus Bueno, osnovna 22.00 |
+
+**Testiranje petlji (`foreach`)**
+
+| Test | Broj iteracija | Ulaz | Dodatna cijena |
+|---|---|---|---|
+| WB_LOOP1_NulaIteracija_PrazanSpisak | 0 | prazna lista | 0.00 |
+| WB_LOOP2_NulaIteracija_NullLista | petlja se preskače | `null` | 0.00 |
+| WB_LOOP3_JednaIteracija | 1 | Mašnice | 3.00 |
+| WB_LOOP4_DvijeIteracije | 2 | Cvijeće, Figurica | 7.00 |
+| WB_LOOP5_MnogoIteracija | 10 | 10 × Perlice | 10.00 |
+
+Petlja nema fiksnu gornju granicu (broj ukrasa nije ograničen), pa se testiraju 0, 1, 2 i "mnogo" iteracija.
+
+**Tok podataka (def-use)**
+
+Varijable: `osnovnaCijena` (definicije: `= 20`, `= 22`, `= 23`, `= 25`) i `dodatnaCijena` (definicije: `= 0`, `+= 1`, `+= 2`, `+= 3`, `+= 5` u petlji, `+= 1` za slag i `+= 1` za dodatak). Obje se koriste u izračunu konačne cijene i pri upisu u `TempData`.
+
+| Test | Šta provjerava |
+|---|---|
+| WB_DF1_OsnovnaCijena_SveDefinicijeDolazeDoUpotrebe | svaka definicija `osnovnaCijena` (20, 22, 23, 25) dolazi do upotrebe |
+| WB_DF2_DodatnaCijena_DefinicijaBezPrepravke | `dodatnaCijena = 0` dolazi do upotrebe bez redefinicije |
+| WB_DF3_DodatnaCijena_AkumulacijaKrozIteracije | vrijednost iz jedne iteracije koristi se u sljedećoj (Perlice, Perlice, Cvijeće) |
+| WB_DF4_DodatnaCijena_AkumulacijaKrozNaredbe | vrijednost iz petlje prelazi u naredbu za slag, pa za dodatke |
+
+### 2.4 Bazične putanje
+
+Ručno izračunati V(G) je 20, pa bi trebalo 20 bazičnih putanja. Međutim, **linearno nezavisnih izvodljivih putanja ima samo 17**. Razlog je što metoda isti uslov provjerava dva puta: `ukrasi != null` (čvorovi 2 i 21), `slag` (čvorovi 6 i 33) i `dodaci` (čvorovi 9 i 36). Zbog toga se tri putanje ne mogu izvršiti (npr. ne može biti `ukrasi == null` u čvoru 2, a `ukrasi != null` u čvoru 21). Broj 17 je dobijen programskom provjerom: sve izvodljive putanje zapisane su kao vektori po granama grafa (koliko puta putanja prolazi svaku granu) i izračunat je rang tog skupa vektora, tj. najveći broj međusobno nezavisnih putanja. Dakle V(G) je gornja granica broja testova, a ne tačan broj.
+
+Brojevi čvorova odgovaraju kontrolnom grafu u dijelu 1.2.
+
+| Test | Putanja (čvorovi) | Opis | Ukupna cijena |
+|---|---|---|---|
+| WB_PATH01 | 1-2-5-6-8-9-11-12-13-14-15-16-20-21-32-33-35-36-38 | nepoznat okus, sve `null` (osnovna putanja) | 25.00 |
+| WB_PATH02 | 1-2-5-6-7-9-10-12-13-17-20-21-32-35-38 | okus Bueno, slag i dodaci "Ništa" | 27.50 |
+| WB_PATH03 | 1-2-5-6-8-9-10-12-13-17-20-21-32-33-35-38 | slag = `null` | 27.50 |
+| WB_PATH04 | 1-2-5-6-7-9-11-12-13-17-20-21-32-35-36-38 | dodaci = `null` | 27.50 |
+| WB_PATH05 | 1-2-5-6-7-9-10-12-13-14-17-20-21-32-35-38 | okus Nutella | 27.50 |
+| WB_PATH06 | 1-2-5-6-7-9-10-12-13-17-20-21-32-35-36-37-38 | dodaci = "Voće" | 28.75 |
+| WB_PATH07 | 1-2-5-6-7-9-10-12-13-17-20-21-32-33-34-35-38 | slag = "Šlag" | 28.75 |
+| WB_PATH08 | 1-2-3-5-6-7-9-10-12-13-17-20-21-22-32-35-38 | prazna lista ukrasa | 27.50 |
+| WB_PATH09 | 1-2-5-6-7-9-10-12-13-14-15-18-20-21-32-35-38 | okus Raffaelo | 28.75 |
+| WB_PATH10 | 1-2-5-6-7-9-10-12-13-14-15-16-19-20-21-32-35-38 | okus Berry pistachio | 31.25 |
+| WB_PATH11 | 1-2-3-4-6-7-9-10-12-13-17-20-21-22-23-28-22-32-35-38 | ukras Perlice | 28.75 |
+| WB_PATH12 | 1-2-3-4-6-7-9-10-12-13-17-20-21-22-23-24-28-22-32-35-38 | ukras Šljokice | 28.75 |
+| WB_PATH13 | 1-2-3-4-6-7-9-10-12-13-17-20-21-22-23-24-25-29-22-32-35-38 | ukras Cvijeće | 30.00 |
+| WB_PATH14 | 1-2-3-4-6-7-9-10-12-13-17-20-21-22-23-24-25-26-30-22-32-35-38 | ukras Mašnice | 31.25 |
+| WB_PATH15 | 1-2-3-4-6-7-9-10-12-13-17-20-21-22-23-24-25-26-27-22-32-35-38 | nepoznat ukras "Balon" | 27.50 |
+| WB_PATH16 | 1-2-3-4-6-7-9-10-12-13-17-20-21-22-23-28-22-23-28-22-32-35-38 | dvije iteracije petlje (Perlice, Perlice) | 30.00 |
+| WB_PATH17 | 1-2-3-4-6-7-9-10-12-13-17-20-21-22-23-24-25-26-27-31-22-32-35-38 | ukras Figurica | 33.75 |
+
+### 2.5 Rezultati
+
+Svi testovi prolaze: **56 od 56** slučajeva (43 testne metode, od kojih 5 ima više `DataRow` slučajeva).
+
+![Rezultati testova](wb_testovi.png)
+
+Pokrivenost je izmjerena alatom Code Coverage u Visual Studiju, pokretanjem samo white box testova (`WB_`). Metoda `Dekoracija(List<string>, string, string, string)` ima **100% pokrivenost blokova i 100% pokrivenost linija**. Ostale metode u `TortaController` pokazuju 0% jer u ovom mjerenju nisu pokretani njihovi testovi.
+
+![Pokrivenost metode Dekoracija](coverage_dekoracija.png)
+
+Pokrivenost od 100% znači da je svaka linija izvršena bar jednom, a ne da u metodi nema grešaka. Zato su pored pokrivenosti naredbi primijenjene i strože tehnike (pokrivenost grana, MC/DC, testiranje petlji i putanja).
+
+### 2.6 Zapažanja o metodi za tuning i refaktoring
+
+- **Nekorišteni podaci:** metoda čita `oblik` i `boju` iz `TempData`, ali ih nigdje ne koristi pri izračunu ni upisu.
+- **Nepoznat ukras se ignoriše:** ukras koji ne odgovara nijednom uslovu (npr. "Balon") ne dodaje ništa na cijenu, a ne javlja ni grešku (test `WB_BC5_NepoznatUkras`). Ponašanje nisam mijenjala.
+- **Ponovljeni uslovi:** `ukrasi != null`, `slag` i `dodaci` provjeravaju se po dva puta, što povećava kompleksnost i čini 3 putanje neizvodljivima.
+- **Magični brojevi:** cijene (20, 22, 23, 25, 1.0, 2.0, 3.0, 5.0) i koeficijent 1.25 su upisani direktno u kod.
+
+**Napomena o korištenju AI alata:** za pomoć pri izradi testova i izvještaja korišten je AI alat (Claude). Sve što je predano sam provjerila i razumijem.
