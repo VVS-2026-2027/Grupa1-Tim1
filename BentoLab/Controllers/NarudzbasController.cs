@@ -61,7 +61,37 @@ namespace BentoLab.Controllers
 
             return View(narudzbe);
         }
+        public async Task<IActionResult> Index1()
+        {
+            var narudzbe = await _context.Narudzbe
+                .Include(n => n.Korisnik)
+                .Include(n => n.Stavke)
+                .OrderByDescending(n => n.NarudzbaID)
+                .ToListAsync();
 
+            foreach (var narudzba in narudzbe)
+            {
+                if (narudzba.UkupnaCijena == 0 &&
+                    narudzba.Stavke != null)
+                {
+                    double ukupnaCijena = 0;
+
+                    foreach (var stavka in narudzba.Stavke)
+                    {
+                        if (stavka.Kolicina > 0 &&
+                            stavka.CijenaStavke >= 0)
+                        {
+                            ukupnaCijena +=
+                                stavka.Kolicina * stavka.CijenaStavke;
+                        }
+                    }
+
+                    narudzba.UkupnaCijena = ukupnaCijena;
+                }
+            }
+
+            return View(narudzbe);
+        }
         // GET: Narudzbas/Create
         // Otvara formu za kreiranje nove narudžbe
         [Authorize]
