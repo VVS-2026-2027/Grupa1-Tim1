@@ -113,5 +113,14 @@ namespace BentoLab.Benchmarks
 
             return await kontroler.Index2();
         }
+        [Benchmark]
+        public async Task<IActionResult> Tuning3()
+        {
+            using var ctx = new ApplicationDbContext(_opcije);
+
+            var kontroler = new NarudzbasController(ctx);
+
+            return await kontroler.Index3();
+        }
     }
 }
