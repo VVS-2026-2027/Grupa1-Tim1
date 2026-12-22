@@ -39,9 +39,23 @@ namespace BentoLab.Controllers
 
             foreach (var narudzba in narudzbe)
             {
-                if (narudzba.UkupnaCijena == 0 && narudzba.Stavke != null && narudzba.Stavke.Any())
+                if (narudzba.UkupnaCijena == 0 &&
+                    narudzba.Stavke != null &&
+                    narudzba.Stavke.Any())
                 {
-                    narudzba.UkupnaCijena = narudzba.Stavke.Sum(s => s.CijenaStavke);
+                    double ukupnaCijena = 0;
+
+                    foreach (var stavka in narudzba.Stavke)
+                    {
+                        if (stavka.Kolicina > 0 &&
+                            stavka.CijenaStavke >= 0)
+                        {
+                            ukupnaCijena +=
+                                stavka.Kolicina * stavka.CijenaStavke;
+                        }
+                    }
+
+                    narudzba.UkupnaCijena = ukupnaCijena;
                 }
             }
 
