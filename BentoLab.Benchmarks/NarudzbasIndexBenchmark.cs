@@ -11,9 +11,10 @@ using System.Threading.Tasks;
 namespace BentoLab.Benchmarks
 {
     [MemoryDiagnoser]
+    [ShortRunJob]
     public class NarudzbasIndexBenchmark
     {
-        [Params(100, 5000)]
+        [Params(100, 500)]
         public int BrojNarudzbi;
 
         private DbContextOptions<ApplicationDbContext> _opcije = null!;
@@ -102,6 +103,15 @@ namespace BentoLab.Benchmarks
             var kontroler = new NarudzbasController(ctx);
 
             return await kontroler.Index1();
+        }
+        [Benchmark]
+        public async Task<IActionResult> Tuning2()
+        {
+            using var ctx = new ApplicationDbContext(_opcije);
+
+            var kontroler = new NarudzbasController(ctx);
+
+            return await kontroler.Index2();
         }
     }
 }
