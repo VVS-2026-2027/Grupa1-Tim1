@@ -39,15 +39,173 @@ namespace BentoLab.Controllers
 
             foreach (var narudzba in narudzbe)
             {
-                if (narudzba.UkupnaCijena == 0 && narudzba.Stavke != null && narudzba.Stavke.Any())
+                if (narudzba.UkupnaCijena == 0 &&
+                    narudzba.Stavke != null &&
+                    narudzba.Stavke.Any())
                 {
-                    narudzba.UkupnaCijena = narudzba.Stavke.Sum(s => s.CijenaStavke);
+                    double ukupnaCijena = 0;
+
+                    foreach (var stavka in narudzba.Stavke)
+                    {
+                        if (stavka.Kolicina > 0 &&
+                            stavka.CijenaStavke >= 0)
+                        {
+                            ukupnaCijena +=
+                                stavka.Kolicina * stavka.CijenaStavke;
+                        }
+                    }
+
+                    narudzba.UkupnaCijena = ukupnaCijena;
+                }
+            }
+
+            return View(narudzbe);
+        }
+        public async Task<IActionResult> Index1()
+        {
+            var narudzbe = await _context.Narudzbe
+                .Include(n => n.Korisnik)
+                .Include(n => n.Stavke)
+                .OrderByDescending(n => n.NarudzbaID)
+                .ToListAsync();
+
+            foreach (var narudzba in narudzbe)
+            {
+                if (narudzba.UkupnaCijena == 0 &&
+                    narudzba.Stavke != null)
+                {
+                    double ukupnaCijena = 0;
+
+                    foreach (var stavka in narudzba.Stavke)
+                    {
+                        if (stavka.Kolicina > 0 &&
+                            stavka.CijenaStavke >= 0)
+                        {
+                            ukupnaCijena +=
+                                stavka.Kolicina * stavka.CijenaStavke;
+                        }
+                    }
+
+                    narudzba.UkupnaCijena = ukupnaCijena;
                 }
             }
 
             return View(narudzbe);
         }
 
+        public async Task<IActionResult> Index2()
+        {
+            var narudzbe = await _context.Narudzbe
+                .AsNoTracking()
+                .Include(n => n.Korisnik)
+                .Include(n => n.Stavke)
+                .OrderByDescending(n => n.NarudzbaID)
+                .ToListAsync();
+
+            foreach (var narudzba in narudzbe)
+            {
+                if (narudzba.UkupnaCijena == 0 &&
+                    narudzba.Stavke != null)
+                {
+                    double ukupnaCijena = 0;
+
+                    foreach (var stavka in narudzba.Stavke)
+                    {
+                        if (stavka.Kolicina > 0 &&
+                            stavka.CijenaStavke >= 0)
+                        {
+                            ukupnaCijena +=
+                                stavka.Kolicina * stavka.CijenaStavke;
+                        }
+                    }
+
+                    narudzba.UkupnaCijena = ukupnaCijena;
+                }
+            }
+
+            return View(narudzbe);
+        }
+        public async Task<IActionResult> Index3()
+        {
+            var narudzbe = await _context.Narudzbe
+                .AsNoTracking()
+                .Include(n => n.Korisnik)
+                .Include(n => n.Stavke)
+                .ToListAsync();
+
+            narudzbe.Sort((a, b) =>
+                b.NarudzbaID.CompareTo(a.NarudzbaID));
+
+            foreach (var narudzba in narudzbe)
+            {
+                if (narudzba.UkupnaCijena == 0 &&
+                    narudzba.Stavke != null)
+                {
+                    double ukupnaCijena = 0;
+
+                    foreach (var stavka in narudzba.Stavke)
+                    {
+                        if (stavka.Kolicina > 0 &&
+                            stavka.CijenaStavke >= 0)
+                        {
+                            ukupnaCijena +=
+                                stavka.Kolicina * stavka.CijenaStavke;
+                        }
+                    }
+
+                    narudzba.UkupnaCijena = ukupnaCijena;
+                }
+            }
+
+            return View(narudzbe);
+        }
+        public async Task<IActionResult> Index4()
+        {
+            var narudzbe = await _context.Narudzbe
+                .AsNoTracking()
+                .Include(n => n.Korisnik)
+                .Include(n => n.Stavke)
+                .ToListAsync();
+
+            narudzbe.Sort((a, b) =>
+                b.NarudzbaID.CompareTo(a.NarudzbaID));
+
+            foreach (var narudzba in narudzbe)
+            {
+                if (narudzba.UkupnaCijena == 0 &&
+                    narudzba.Stavke != null)
+                {
+                    narudzba.UkupnaCijena =
+                        IzracunajUkupnuCijenu(narudzba.Stavke);
+                }
+            }
+
+            return View(narudzbe);
+        }
+
+        private static double IzracunajUkupnuCijenu(
+            List<StavkaNarudzbe> stavke)
+        {
+            double sumaIspravnihStavki = 0;
+
+            foreach (var stavka in stavke)
+            {
+                if (JeLiStavkaIspravna(stavka))
+                {
+                    sumaIspravnihStavki +=
+                        stavka.Kolicina * stavka.CijenaStavke;
+                }
+            }
+
+            return sumaIspravnihStavki;
+        }
+
+        private static bool JeLiStavkaIspravna(
+            StavkaNarudzbe stavka)
+        {
+            return stavka.Kolicina > 0 &&
+                   stavka.CijenaStavke >= 0;
+        }
         // GET: Narudzbas/Create
         // Otvara formu za kreiranje nove narudžbe
         [Authorize]
